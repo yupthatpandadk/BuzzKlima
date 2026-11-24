@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Buzz Klima</string>
+
+    <!-- Tabs -->
+    <string name="tab_camper">Camper</string>
+    <string name="tab_settings">Settings</string>
+    <string name="tab_stats">Statistics</string>
+
+    <!-- Home -->
+    <string name="chip_ready">Ready</string>
+    <string name="chip_running">Running</string>
+    <string name="chip_problem">Problem</string>
+    <string name="chip_setup">Setup needed</string>
+    <string name="inside_temp">Inside temperature</string>
+    <string name="temp_range">%1$s – %2$s in steps of %3$s</string>
+    <string name="start">Start</string>
+    <string name="end">End</string>
+    <string name="now">Now</string>
+    <string name="later">Later</string>
+    <string name="start_at">Start climate at</string>
+    <string name="climate_now">Climate starts now</string>
+    <string name="climate_from">Climate starts at %1$s</string>
+    <string name="duration">%1$d h %2$d min</string>
+    <string name="battery_forecast">Battery forecast</string>
+    <string name="estimate_default">default estimate</string>
+    <string name="estimate_fitted">estimate fitted to %1$d session(s)</string>
+    <string name="outside_approx">Outside approx.</string>
+    <string name="forecast_note">The forecast gets better after a night or two – the app learns how much your Buzz uses.</string>
+    <string name="animal_mode_short">Animal mode</string>
+    <string name="night_temp_short">Night temp −%1$d°</string>
+    <string name="battery_guard_short">Battery guard %1$d %%</string>
+    <string name="wake_alarm_short">Wake alarm</string>
+    <string name="no_safety">No safety features on – battery guard and wake alarm are recommended.</string>
+    <string name="cabin_monitoring">Sleeping in the car? Remember to turn off interior monitoring on the car\'s screen, or the anti-theft alarm may go off.</string>
+    <string name="start_camper">Start camper mode</string>
+    <string name="animal_confirm_title">Animal mode is on</string>
+    <string name="animal_confirm_text">The app will ring loudly if the climate fails or the battery guard stops it. It is still not a guarantee: phones, the VW app and VW\'s servers can fail. Always check on your animals yourself and never rely on this app alone.</string>
+
+    <!-- Active session -->
+    <string name="camper_on">Camper mode is on</string>
+    <string name="camper_off">Camper mode is off</string>
+    <string name="status_waiting">Waiting · climate starts %1$s</string>
+    <string name="status_running">Climate running · started %1$s</string>
+    <string name="status_restarting">Restarting climate…</string>
+    <string name="status_problem">Problem: %1$s</string>
+    <string name="next_restart">Next restart</string>
+    <string name="ends">Ends</string>
+    <string name="target">Target</string>
+    <string name="battery">Battery</string>
+    <string name="battery_used">%1$d %% · used %2$d %%</string>
+    <string name="restarts">Restarts</string>
+    <string name="errors">errors</string>
+    <string name="outside">Outside</string>
+    <string name="range">Range</string>
+    <string name="open_night">Night screen</string>
+    <string name="stop_camper">Stop camper mode</string>
+    <string name="stop_confirm_title">Stop camper mode?</string>
+    <string name="stop_confirm_text">The app stops restarting the climate. The climate already running turns off by itself within 30 minutes.</string>
+    <string name="night_hint">Tap for light · hold to stop</string>
+    <string name="back_to_app">Back to the app</string>
+
+    <!-- Settings -->
+    <string name="sec_running">Running</string>
+    <string name="night_temp">Night temperature</string>
+    <string name="night_temp_sub">Lower from 01:00 until one hour before the end, so the car is warm when you get up.</string>
+    <string name="lower_by">Lower at night by</string>
+    <string name="battery_guard">Battery guard</string>
+    <string name="battery_guard_sub">Stop before the car\'s battery goes below</string>
+    <string name="km_left">≈ %1$d km left, based on the car\'s range now</string>
+    <string name="vw_20_note" formatted="false">VW turns climate off by itself at about 20 %, so lower can\'t be chosen.</string>
+    <string name="animal_mode">Animal mode (beta)</string>
+    <string name="animal_mode_sub">For animals in the car during the day: alarm on any problem, alarm when the battery guard stops, the screen never dims. Not a guarantee – check on your animals yourself.</string>
+    <string name="animal_accept_text">Animal mode makes the app as cautious as possible, but it can never guarantee the climate keeps running. Phones die, the VW app changes and VW\'s servers go down. You must still check on your animals yourself.</string>
+    <string name="i_understand">I understand</string>
+    <string name="wake_alarm">Wake alarm</string>
+    <string name="wake_alarm_sub">Alarm and vibration if the climate has been off for about %1$d minutes. Rings even on silent.</string>
+    <string name="alarm_after">Ring after</string>
+    <string name="interval">Restart every</string>
+    <string name="interval_sub">VW stops climate after ~30 min. 28 min leaves room for a slow VW server.</string>
+    <string name="sec_night_screen">Night screen</string>
+    <string name="brightness">Brightness</string>
+    <string name="brightness_sub">How bright the night screen is. Tap the night screen to see it clearly for 15 seconds.</string>
+    <string name="auto_dim">Dim automatically at night</string>
+    <string name="auto_dim_sub">Only dim between 21:00 and 08:00. Off = always dim.</string>
+    <string name="sec_car">Car</string>
+    <string name="car_name">Name</string>
+    <string name="sync_temp">Set temperature in the VW app</string>
+    <string name="sync_temp_sub">Taps + / − in the VW app at each restart (needed for night temperature).</string>
+    <string name="sec_setup">Setup</string>
+    <string name="sec_advanced">Advanced</string>
+    <string name="advanced_sub">Only if the VW app changes its buttons. Comma-separated texts the app looks for.</string>
+    <string name="button_texts">Button texts</string>
+    <string name="show_log">Log</string>
+    <string name="labels_entry">Climate menu</string>
+    <string name="labels_start">Start buttons</string>
+    <string name="labels_stop">Stop buttons</string>
+    <string name="labels_never">Never press buttons containing</string>
+    <string name="reset_defaults">Reset to defaults</string>
+    <string name="sec_about">About</string>
+    <string name="about_text">Unofficial hobby project, not from Volkswagen. The app has no internet access at all: no login, no server, no tracking – everything stays on your phone. It works by pressing buttons in the Volkswagen app for you, and checks the VW app\'s screen after every press to confirm the climate is really running.</string>
+
+    <!-- Setup -->
+    <string name="setup_title">Get ready</string>
+    <string name="setup_sub">Each item matters for safety. Camper mode can\'t start until all are ticked.</string>
+    <string name="setup_vw">Volkswagen app</string>
+    <string name="setup_vw_missing">Not found – install it and log in</string>
+    <string name="setup_a11y">Accessibility access</string>
+    <string name="setup_a11y_sub">Lets the app press Start in the VW app</string>
+    <string name="setup_notif">Notifications</string>
+    <string name="setup_notif_sub">Status during the night and alarms</string>
+    <string name="setup_alarm">Full-screen alarm</string>
+    <string name="setup_alarm_sub">Lets the wake alarm show over the lock screen</string>
+    <string name="setup_battery">No battery restrictions</string>
+    <string name="setup_battery_sub">Stops Android from pausing the app at night</string>
+    <string name="choose">Choose</string>
+    <string name="open">Open</string>
+    <string name="allow">Allow</string>
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+    <string name="clear">Clear</string>
+    <string name="pick_vw">Choose the Volkswagen app</string>
+    <string name="disclosure_title">Accessibility access</string>
+    <string name="disclosure_text">Buzz Klima uses Android\'s accessibility service to press the climate Start/Stop buttons in the Volkswagen app for you, and to read the VW app\'s screen to confirm the climate started and to show battery and range.\n\nIt only does this inside the Volkswagen app, and only while a restart it started itself is running. It does not read other apps, does not collect or share any data, and the app has no internet access.\n\nOn the next screen, find \"Buzz Klima\" under installed apps and turn it on.</string>
+    <string name="disclosure_ok">Continue</string>
+    <string name="test_sub">Test: opens the VW app and checks that the climate buttons can be found. Presses nothing.</string>
+    <string name="test_button">Test connection</string>
+    <string name="testing">Testing…</string>
+    <string name="test_ok">✓ Works. Climate is %1$s · battery %2$s · range %3$s</string>
+    <string name="test_running">on</string>
+    <string name="test_off">off</string>
+    <string name="test_fail">✗ %1$s. Open the climate screen in the VW app once yourself and try again, or check Advanced → Button texts.</string>
+
+    <!-- Statistics -->
+    <string name="stat_sessions">sessions</string>
+    <string name="stat_per_hour" formatted="false">% per hour</string>
+    <string name="stat_pm" formatted="false">% forecast</string>
+    <string name="chart_title">Use vs. temperature difference (inside − outside)</string>
+    <string name="chart_axes" formatted="false">x: temperature difference · y: % per hour (0–4)</string>
+    <string name="model_text">Model: %1$s + %2$s × (inside − outside) %% per hour · fitted to %3$d session(s)</string>
+    <string name="no_sessions">No nights yet. After each camper night the battery use is saved here, and the forecast improves.</string>
+    <string name="session_line">outside %1$d° · inside %2$s° · %3$s h · %4$d restarts · %5$d errors</string>
+    <string name="session_charged">The car was charging · not used in the forecast</string>
+    <string name="forecast_pct">forecast %1$d %%</string>
+    <string name="clear_stats">Clear statistics</string>
+    <string name="clear_stats_text">Deletes all saved nights. The forecast goes back to the default estimate.</string>
+
+    <!-- Service / alarm -->
+    <string name="ch_camper">Camper mode</string>
+    <string name="ch_alarm">Wake alarm</string>
+    <string name="ch_info">Information</string>
+    <string name="n_title">Camper mode</string>
+    <string name="n_waiting">Waiting – climate starts %1$s</string>
+    <string name="n_running">Climate on · next restart %1$s · ends %2$s</string>
+    <string name="n_restarting">Restarting climate…</string>
+    <string name="n_problem">Problem: %1$s – retrying</string>
+    <string name="n_idle">Off</string>
+    <string name="reason_stopped_by_you">Stopped by you</string>
+    <string name="reason_end_time">End time reached</string>
+    <string name="reason_battery">Battery guard: %1$d %% (limit %2$d %%)</string>
+    <string name="alarm_title">Climate is NOT running</string>
+    <string name="alarm_failed">The climate could not be restarted: %1$s</string>
+    <string name="alarm_battery_animal">Battery guard stopped the climate at %1$d %%. The climate will turn off!</string>
+    <string name="alarm_check_animals">Check on your animals now.</string>
+    <string name="alarm_check_car">Check the car, or start the climate in the VW app yourself.</string>
+    <string name="alarm_stop">Stop alarm</string>
+    <string name="open_vw">Open the VW app</string>
+    <string name="err_locked">The phone is locked – keep the night screen open</string>
+    <string name="err_unknown">unknown error</string>
+
+    <!-- Accessibility service -->
+    <string name="accessibility_label">Buzz Klima</string>
+    <string name="accessibility_description">Presses the climate Start/Stop buttons in the Volkswagen app for you, and reads the VW app\'s screen to confirm it worked. Only acts inside the Volkswagen app, only during a restart. Collects nothing; the app has no internet access.</string>
+</resources>

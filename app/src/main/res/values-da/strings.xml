@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Buzz Klima</string>
+
+    <string name="tab_camper">Camper</string>
+    <string name="tab_settings">Indstillinger</string>
+    <string name="tab_stats">Statistik</string>
+
+    <string name="chip_ready">Klar</string>
+    <string name="chip_running">Kører</string>
+    <string name="chip_problem">Problem</string>
+    <string name="chip_setup">Mangler opsætning</string>
+    <string name="inside_temp">Indetemperatur</string>
+    <string name="temp_range">%1$s – %2$s i trin på %3$s</string>
+    <string name="start">Start</string>
+    <string name="end">Slut</string>
+    <string name="now">Nu</string>
+    <string name="later">Senere</string>
+    <string name="start_at">Start klima kl.</string>
+    <string name="climate_now">Klima tændes nu</string>
+    <string name="climate_from">Klima tændes kl. %1$s</string>
+    <string name="duration">%1$d t %2$d min</string>
+    <string name="battery_forecast">Batteriprognose</string>
+    <string name="estimate_default">standardskøn</string>
+    <string name="estimate_fitted">skøn tilpasset %1$d session(er)</string>
+    <string name="outside_approx">Ude ca.</string>
+    <string name="forecast_note">Prognosen bliver bedre efter en nat eller to – appen lærer, hvor meget din Buzz bruger.</string>
+    <string name="animal_mode_short">Dyretilstand</string>
+    <string name="night_temp_short">Nattemperatur −%1$d°</string>
+    <string name="battery_guard_short">Batterivagt %1$d %%</string>
+    <string name="wake_alarm_short">Vækkealarm</string>
+    <string name="no_safety">Ingen sikkerhedsfunktioner slået til – batterivagt og vækkealarm anbefales.</string>
+    <string name="cabin_monitoring">Sover I i bilen? Husk at slå kabineovervågning fra på bilens skærm, ellers kan tyverialarmen gå.</string>
+    <string name="start_camper">Start camper mode</string>
+    <string name="animal_confirm_title">Dyretilstand er slået til</string>
+    <string name="animal_confirm_text">Appen alarmerer højt, hvis klimaet svigter, eller batterivagten stopper det. Det er stadig ingen garanti: telefoner, VW-appen og VW\'s servere kan fejle. Tjek altid selv dine dyr, og stol aldrig kun på denne app.</string>
+
+    <string name="camper_on">Camper mode er tændt</string>
+    <string name="camper_off">Camper mode er slukket</string>
+    <string name="status_waiting">Venter · klima starter %1$s</string>
+    <string name="status_running">Klima kører · startet %1$s</string>
+    <string name="status_restarting">Genstarter klima…</string>
+    <string name="status_problem">Problem: %1$s</string>
+    <string name="next_restart">Næste genstart</string>
+    <string name="ends">Slutter</string>
+    <string name="target">Mål</string>
+    <string name="battery">Batteri</string>
+    <string name="battery_used">%1$d %% · brugt %2$d %%</string>
+    <string name="restarts">Genstarter</string>
+    <string name="errors">fejl</string>
+    <string name="outside">Ude</string>
+    <string name="range">Rækkevidde</string>
+    <string name="open_night">Natskærm</string>
+    <string name="stop_camper">Stop camper mode</string>
+    <string name="stop_confirm_title">Stop camper mode?</string>
+    <string name="stop_confirm_text">Appen holder op med at genstarte klimaet. Det klima, der kører nu, slukker af sig selv inden for 30 minutter.</string>
+    <string name="night_hint">Tryk for lys · hold for at stoppe</string>
+    <string name="back_to_app">Tilbage til appen</string>
+
+    <string name="sec_running">Kørsel</string>
+    <string name="night_temp">Nattemperatur</string>
+    <string name="night_temp_sub">Lavere fra kl. 01 til 1 time før slut, så bilen er varm, når I står op.</string>
+    <string name="lower_by">Sænk om natten med</string>
+    <string name="battery_guard">Batterivagt</string>
+    <string name="battery_guard_sub">Stop når bilens batteri når</string>
+    <string name="km_left">≈ %1$d km ud fra bilens rækkevidde nu</string>
+    <string name="vw_20_note" formatted="false">VW slukker selv klimaet ved ca. 20 %, derfor kan der ikke vælges lavere.</string>
+    <string name="animal_mode">Dyretilstand (beta)</string>
+    <string name="animal_mode_sub">Til dyr i bilen om dagen: alarm ved ethvert problem, alarm når batterivagten stopper, skærmen dæmpes ikke. Ingen garanti – tjek selv dine dyr.</string>
+    <string name="animal_accept_text">Dyretilstand gør appen så forsigtig som muligt, men den kan aldrig garantere, at klimaet bliver ved med at køre. Telefoner løber tør for strøm, VW-appen ændrer sig, og VW\'s servere kan gå ned. Du skal stadig selv tjekke dine dyr.</string>
+    <string name="i_understand">Jeg forstår</string>
+    <string name="wake_alarm">Vækkealarm</string>
+    <string name="wake_alarm_sub">Alarm og vibration, hvis klimaet har været slukket i ca. %1$d minutter. Ringer også på lydløs.</string>
+    <string name="alarm_after">Ring efter</string>
+    <string name="interval">Genstart hvert</string>
+    <string name="interval_sub">VW stopper klimaet efter ca. 30 min. 28 min giver plads til en langsom VW-server.</string>
+    <string name="sec_night_screen">Natskærm</string>
+    <string name="brightness">Lysstyrke</string>
+    <string name="brightness_sub">Hvor lys natskærmen er. Tryk på natskærmen for at se den tydeligt i 15 sekunder.</string>
+    <string name="auto_dim">Dæmp automatisk om natten</string>
+    <string name="auto_dim_sub">Dæmp kun mellem kl. 21 og 08. Fra = altid dæmpet.</string>
+    <string name="sec_car">Bil</string>
+    <string name="car_name">Navn</string>
+    <string name="sync_temp">Indstil temperatur i VW-appen</string>
+    <string name="sync_temp_sub">Trykker + / − i VW-appen ved hver genstart (nødvendigt for nattemperatur).</string>
+    <string name="sec_setup">Opsætning</string>
+    <string name="sec_advanced">Avanceret</string>
+    <string name="advanced_sub">Kun hvis VW-appen ændrer sine knapper. Kommaseparerede tekster, appen leder efter.</string>
+    <string name="button_texts">Knaptekster</string>
+    <string name="show_log">Log</string>
+    <string name="labels_entry">Klimamenu</string>
+    <string name="labels_start">Startknapper</string>
+    <string name="labels_stop">Stopknapper</string>
+    <string name="labels_never">Tryk aldrig på knapper, der indeholder</string>
+    <string name="reset_defaults">Nulstil til standard</string>
+    <string name="sec_about">Om</string>
+    <string name="about_text">Uofficielt hobbyprojekt, ikke fra Volkswagen. Appen har slet ingen internetadgang: intet login, ingen server, ingen sporing – alt bliver på din telefon. Den virker ved at trykke på knapper i Volkswagen-appen for dig og tjekker VW-appens skærm efter hvert tryk, så den ved, at klimaet faktisk kører.</string>
+
+    <string name="setup_title">Gør klar</string>
+    <string name="setup_sub">Hvert punkt er vigtigt for sikkerheden. Camper mode kan ikke startes, før alle er flueben.</string>
+    <string name="setup_vw">Volkswagen-appen</string>
+    <string name="setup_vw_missing">Ikke fundet – installer den og log ind</string>
+    <string name="setup_a11y">Hjælpefunktion (tilgængelighed)</string>
+    <string name="setup_a11y_sub">Lader appen trykke Start i VW-appen</string>
+    <string name="setup_notif">Notifikationer</string>
+    <string name="setup_notif_sub">Status om natten og alarmer</string>
+    <string name="setup_alarm">Fuldskærmsalarm</string>
+    <string name="setup_alarm_sub">Lader vækkealarmen vises over låseskærmen</string>
+    <string name="setup_battery">Ingen batteribegrænsning</string>
+    <string name="setup_battery_sub">Forhindrer Android i at sætte appen på pause om natten</string>
+    <string name="choose">Vælg</string>
+    <string name="open">Åbn</string>
+    <string name="allow">Tillad</string>
+    <string name="cancel">Annuller</string>
+    <string name="close">Luk</string>
+    <string name="clear">Ryd</string>
+    <string name="pick_vw">Vælg Volkswagen-appen</string>
+    <string name="disclosure_title">Hjælpefunktion</string>
+    <string name="disclosure_text">Buzz Klima bruger Androids hjælpefunktion (tilgængelighedstjeneste) til at trykke på klimaets Start/Stop-knapper i Volkswagen-appen for dig og til at læse VW-appens skærm, så den kan bekræfte, at klimaet startede, og vise batteri og rækkevidde.\n\nDet sker kun inde i Volkswagen-appen og kun mens en genstart, appen selv har sat i gang, kører. Den læser ikke andre apps, indsamler eller deler ingen data, og appen har ingen internetadgang.\n\nPå næste skærm: find \"Buzz Klima\" under installerede apps og slå den til.</string>
+    <string name="disclosure_ok">Fortsæt</string>
+    <string name="test_sub">Test: åbner VW-appen og tjekker, at klimaknapperne kan findes. Trykker ikke på noget.</string>
+    <string name="test_button">Test forbindelsen</string>
+    <string name="testing">Tester…</string>
+    <string name="test_ok">✓ Virker. Klimaet er %1$s · batteri %2$s · rækkevidde %3$s</string>
+    <string name="test_running">tændt</string>
+    <string name="test_off">slukket</string>
+    <string name="test_fail">✗ %1$s. Åbn selv klimaskærmen i VW-appen én gang og prøv igen, eller tjek Avanceret → Knaptekster.</string>
+
+    <string name="stat_sessions">sessioner</string>
+    <string name="stat_per_hour" formatted="false">% i timen</string>
+    <string name="stat_pm" formatted="false">% prognose</string>
+    <string name="chart_title">Forbrug mod temperaturforskel (inde − ude)</string>
+    <string name="chart_axes" formatted="false">x: temperaturforskel · y: % i timen (0–4)</string>
+    <string name="model_text">Model: %1$s + %2$s × (inde − ude) %% i timen · skøn tilpasset %3$d session(er)</string>
+    <string name="no_sessions">Ingen nætter endnu. Efter hver campernat gemmes batteriforbruget her, og prognosen bliver bedre.</string>
+    <string name="session_line">ude %1$d° · inde %2$s° · %3$s t · %4$d genstarter · %5$d fejl</string>
+    <string name="session_charged">Bilen ladede · bruges ikke i prognosen</string>
+    <string name="forecast_pct">prognose %1$d %%</string>
+    <string name="clear_stats">Ryd statistik</string>
+    <string name="clear_stats_text">Sletter alle gemte nætter. Prognosen går tilbage til standardskønnet.</string>
+
+    <string name="ch_camper">Camper mode</string>
+    <string name="ch_alarm">Vækkealarm</string>
+    <string name="ch_info">Information</string>
+    <string name="n_title">Camper mode</string>
+    <string name="n_waiting">Venter – klima starter %1$s</string>
+    <string name="n_running">Klima tændt · næste genstart %1$s · slutter %2$s</string>
+    <string name="n_restarting">Genstarter klima…</string>
+    <string name="n_problem">Problem: %1$s – prøver igen</string>
+    <string name="n_idle">Slukket</string>
+    <string name="reason_stopped_by_you">Stoppet af dig</string>
+    <string name="reason_end_time">Sluttidspunkt nået</string>
+    <string name="reason_battery">Batterivagt: %1$d %% (grænse %2$d %%)</string>
+    <string name="alarm_title">Klimaet kører IKKE</string>
+    <string name="alarm_failed">Klimaet kunne ikke genstartes: %1$s</string>
+    <string name="alarm_battery_animal">Batterivagten stoppede klimaet ved %1$d %%. Klimaet slukker!</string>
+    <string name="alarm_check_animals">Tjek dine dyr nu.</string>
+    <string name="alarm_check_car">Tjek bilen, eller start selv klimaet i VW-appen.</string>
+    <string name="alarm_stop">Stop alarm</string>
+    <string name="open_vw">Åbn VW-appen</string>
+    <string name="err_locked">Telefonen er låst – lad natskærmen være åben</string>
+    <string name="err_unknown">ukendt fejl</string>
+
+    <string name="accessibility_label">Buzz Klima</string>
+    <string name="accessibility_description">Trykker på klimaets Start/Stop-knapper i Volkswagen-appen for dig og læser VW-appens skærm for at bekræfte, at det virkede. Handler kun inde i Volkswagen-appen og kun under en genstart. Indsamler intet; appen har ingen internetadgang.</string>
+</resources>
