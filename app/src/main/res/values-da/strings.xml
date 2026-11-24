@@ -109,6 +109,7 @@
     <string name="setup_battery">Ingen batteribegrænsning</string>
     <string name="setup_battery_sub">Forhindrer Android i at sætte appen på pause om natten</string>
     <string name="choose">Vælg</string>
+    <string name="change">Skift</string>
     <string name="open">Åbn</string>
     <string name="allow">Tillad</string>
     <string name="cancel">Annuller</string>

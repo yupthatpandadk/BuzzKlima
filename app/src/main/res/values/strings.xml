@@ -114,6 +114,7 @@
     <string name="setup_battery">No battery restrictions</string>
     <string name="setup_battery_sub">Stops Android from pausing the app at night</string>
     <string name="choose">Choose</string>
+    <string name="change">Change</string>
     <string name="open">Open</string>
     <string name="allow">Allow</string>
     <string name="cancel">Cancel</string>

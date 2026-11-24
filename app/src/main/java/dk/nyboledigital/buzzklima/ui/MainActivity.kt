@@ -37,9 +37,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        // First run: try to find the Volkswagen app automatically.
-        if (SettingsStore.value.vwPackage.isBlank()) {
-            Readiness.autoDetect(this)?.let { pkg -> SettingsStore.update { it.copy(vwPackage = pkg) } }
+        // Find the Volkswagen app automatically, unless the user picked one by hand.
+        // (Also corrects earlier builds that auto-picked "MinVolkswagen" instead of "Volkswagen".)
+        if (!SettingsStore.value.vwPackageManual) {
+            Readiness.autoDetect(this)?.let { pkg ->
+                if (pkg != SettingsStore.value.vwPackage) SettingsStore.update { it.copy(vwPackage = pkg) }
+            }
         }
         setContent {
             BuzzTheme {

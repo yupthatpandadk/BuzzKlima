@@ -69,7 +69,8 @@ fun SetupChecklist(tick: Int, showTest: Boolean = true) {
 
         val vwLabel = if (vwOk) Readiness.launcherApps(ctx).firstOrNull { it.pkg == s.vwPackage }?.label ?: s.vwPackage
         else stringResource(R.string.setup_vw_missing)
-        CheckRow(stringResource(R.string.setup_vw), vwLabel, vwOk, stringResource(R.string.choose)) { showPicker = true }
+        CheckRow(stringResource(R.string.setup_vw), vwLabel, vwOk, stringResource(R.string.choose),
+            okAction = stringResource(R.string.change)) { showPicker = true }
         CheckRow(stringResource(R.string.setup_a11y), stringResource(R.string.setup_a11y_sub), a11yOk, stringResource(R.string.open)) {
             showDisclosure = true
         }
@@ -136,7 +137,7 @@ fun bringBack(ctx: Context) {
 }
 
 @Composable
-private fun CheckRow(title: String, sub: String, ok: Boolean, action: String, onClick: () -> Unit) {
+private fun CheckRow(title: String, sub: String, ok: Boolean, action: String, okAction: String? = null, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(if (ok) "✓" else "!", color = if (ok) C.Green else C.Accent, fontSize = 18.sp,
             fontWeight = FontWeight.Bold, modifier = Modifier.width(28.dp))
@@ -145,6 +146,7 @@ private fun CheckRow(title: String, sub: String, ok: Boolean, action: String, on
             Hint(sub)
         }
         if (!ok) TextButton(onClick) { Text(action, color = C.Accent) }
+        else if (okAction != null) TextButton(onClick) { Text(okAction, color = C.Muted) }
     }
 }
 
@@ -159,7 +161,7 @@ fun VwPicker(ctx: Context, onClose: () -> Unit) {
                 items(apps) { a ->
                     Column(
                         Modifier.fillMaxWidth().clickable {
-                            SettingsStore.update { it.copy(vwPackage = a.pkg) }
+                            SettingsStore.update { it.copy(vwPackage = a.pkg, vwPackageManual = true) }
                             VwAccessibilityService.instance?.restrictTo(a.pkg)
                             onClose()
                         }.padding(vertical = 10.dp)

@@ -23,13 +23,29 @@ object Readiness {
             .map { VwApp(it.loadLabel(pm).toString(), it.activityInfo.packageName) }
             .filter { it.pkg != ctx.packageName }
             .distinctBy { it.pkg }
-            .sortedWith(compareByDescending<VwApp> { looksLikeVw(it) }.thenBy { it.label.lowercase() })
+            .sortedWith(compareByDescending<VwApp> { vwScore(it) }.thenBy { it.label.lowercase() })
     }
 
-    fun looksLikeVw(a: VwApp) =
-        a.pkg.contains("volkswagen", true) || a.label.equals("Volkswagen", true) || a.label.contains("We Connect", true)
+    /**
+     * How likely an app is THE Volkswagen app with remote climate (formerly "We Connect ID.").
+     * Other VW apps such as "MinVolkswagen" / "MyVolkswagen" rank lower, so they are never auto-picked
+     * when the real one is installed.
+     */
+    fun vwScore(a: VwApp): Int {
+        val l = a.label.trim()
+        return when {
+            l.equals("Volkswagen", true) -> 4
+            l.contains("We Connect", true) -> 3
+            l.replace(" ", "").contains("minvolkswagen", true) || l.replace(" ", "").contains("myvolkswagen", true) -> 1
+            a.pkg.contains("volkswagen", true) || l.contains("volkswagen", true) -> 2
+            else -> 0
+        }
+    }
 
-    fun autoDetect(ctx: Context): String? = launcherApps(ctx).firstOrNull { looksLikeVw(it) }?.pkg
+    fun looksLikeVw(a: VwApp) = vwScore(a) > 0
+
+    fun autoDetect(ctx: Context): String? =
+        launcherApps(ctx).filter { vwScore(it) > 0 }.maxByOrNull { vwScore(it) }?.pkg
 
     fun isInstalled(ctx: Context, pkg: String) =
         pkg.isNotBlank() && ctx.packageManager.getLaunchIntentForPackage(pkg) != null

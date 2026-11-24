@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 data class Settings(
     val carName: String = "Camper",
     val vwPackage: String = "",
+    val vwPackageManual: Boolean = false,   // true = picked by the user, never auto-changed
     val targetTemp: Double = 21.0,
     val startLater: Boolean = false,
     val laterHour: Int = 0,
@@ -98,6 +99,7 @@ object SettingsStore {
             Settings(
                 carName = prefs.getString("carName", d.carName) ?: d.carName,
                 vwPackage = prefs.getString("vwPackage", d.vwPackage) ?: "",
+                vwPackageManual = prefs.getBoolean("vwPackageManual", false),
                 targetTemp = prefs.getFloat("targetTemp", d.targetTemp.toFloat()).toDouble(),
                 startLater = prefs.getBoolean("startLater", d.startLater),
                 laterHour = prefs.getInt("laterHour", d.laterHour),
@@ -132,6 +134,7 @@ object SettingsStore {
         prefs.edit()
             .putString("carName", s.carName)
             .putString("vwPackage", s.vwPackage)
+            .putBoolean("vwPackageManual", s.vwPackageManual)
             .putFloat("targetTemp", s.targetTemp.toFloat())
             .putBoolean("startLater", s.startLater)
             .putInt("laterHour", s.laterHour)
