@@ -7,6 +7,13 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -66,27 +73,43 @@ fun SetupChecklist(tick: Int, showTest: Boolean = true) {
     val battOk = Readiness.batteryUnrestricted(ctx)
     val fsOk = Readiness.fullScreenAlarmOk(ctx)
 
-    SectionCard {
-        Text(stringResource(R.string.setup_title), color = C.Text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-        Hint(stringResource(R.string.setup_sub), Modifier.padding(top = 4.dp, bottom = 8.dp))
-
-        val vwLabel = if (vwOk) Readiness.launcherApps(ctx).firstOrNull { it.pkg == s.vwPackage }?.label ?: s.vwPackage
-        else stringResource(R.string.setup_vw_missing)
-        CheckRow(stringResource(R.string.setup_vw), vwLabel, vwOk, stringResource(R.string.choose),
-            okAction = stringResource(R.string.change)) { showPicker = true }
-        CheckRow(stringResource(R.string.setup_a11y), stringResource(R.string.setup_a11y_sub), a11yOk, stringResource(R.string.open)) {
-            showDisclosure = true
-        }
-        CheckRow(stringResource(R.string.setup_notif), stringResource(R.string.setup_notif_sub), notifOk, stringResource(R.string.allow)) {
+    val vwLabel = if (vwOk) Readiness.launcherApps(ctx).firstOrNull { it.pkg == s.vwPackage }?.label ?: s.vwPackage
+    else stringResource(R.string.setup_vw_missing)
+    val steps = listOf(
+        SetupStep(stringResource(R.string.setup_vw), stringResource(R.string.setup_vw_sub), vwOk,
+            stringResource(R.string.choose), doneDetail = vwLabel, doneAction = stringResource(R.string.change)) { showPicker = true },
+        SetupStep(stringResource(R.string.setup_a11y), stringResource(R.string.setup_a11y_sub), a11yOk,
+            stringResource(R.string.turn_on)) { showDisclosure = true },
+        SetupStep(stringResource(R.string.setup_notif), stringResource(R.string.setup_notif_sub), notifOk,
+            stringResource(R.string.allow)) {
             if (Build.VERSION.SDK_INT >= 33) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             else ctx.startActivity(Readiness.notificationSettings(ctx))
+        },
+        SetupStep(stringResource(R.string.setup_alarm), stringResource(R.string.setup_alarm_sub), fsOk,
+            stringResource(R.string.allow)) { ctx.startActivity(Readiness.fullScreenSettings(ctx)) },
+        SetupStep(stringResource(R.string.setup_battery), stringResource(R.string.setup_battery_sub), battOk,
+            stringResource(R.string.allow)) { ctx.startActivity(Readiness.batterySettings(ctx)) },
+    )
+    val doneCount = steps.count { it.done }
+    val current = steps.indexOfFirst { !it.done }
+
+    SectionCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.setup_title), style = dk.buzzklima.app.ui.theme.T.heading, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.setup_progress, doneCount, steps.size),
+                style = dk.buzzklima.app.ui.theme.T.small.copy(color = if (current < 0) C.Green else C.Muted))
         }
-        CheckRow(stringResource(R.string.setup_alarm), stringResource(R.string.setup_alarm_sub), fsOk, stringResource(R.string.allow)) {
-            ctx.startActivity(Readiness.fullScreenSettings(ctx))
+        if (current >= 0) Hint(stringResource(R.string.setup_sub), Modifier.padding(top = 2.dp))
+        Spacer(Modifier.height(12.dp))
+        // Segmented progress: one segment per step.
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            steps.forEach { st ->
+                Box(Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(2.dp))
+                    .background(if (st.done) C.Green else C.Inner))
+            }
         }
-        CheckRow(stringResource(R.string.setup_battery), stringResource(R.string.setup_battery_sub), battOk, stringResource(R.string.allow)) {
-            ctx.startActivity(Readiness.batterySettings(ctx))
-        }
+        Spacer(Modifier.height(8.dp))
+        steps.forEachIndexed { i, st -> StepRow(i + 1, st, isCurrent = i == current) }
 
         if (showTest && vwOk && a11yOk) {
             Divider()
@@ -155,17 +178,43 @@ suspend fun bringBack(ctx: Context) {
     try { ctx.startActivity(i) } catch (_: Exception) {}
 }
 
+private class SetupStep(
+    val title: String, val sub: String, val done: Boolean, val action: String,
+    val doneDetail: String? = null, val doneAction: String? = null, val onClick: () -> Unit,
+)
+
+/**
+ * One setup step. Done: a quiet line with a green tick. The next step to do: expanded with
+ * its explanation and one clear button. Later steps: just the number and the title.
+ */
 @Composable
-private fun CheckRow(title: String, sub: String, ok: Boolean, action: String, okAction: String? = null, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(if (ok) "✓" else "!", color = if (ok) C.Green else C.Accent, fontSize = 18.sp,
-            fontWeight = FontWeight.Bold, modifier = Modifier.width(28.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, color = C.Text, fontWeight = FontWeight.Medium)
-            Hint(sub)
+private fun StepRow(n: Int, st: SetupStep, isCurrent: Boolean) {
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = if (isCurrent) 12.dp else 8.dp),
+        verticalAlignment = if (isCurrent) Alignment.Top else Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(28.dp).clip(CircleShape)
+                .background(if (st.done) C.Green.copy(alpha = 0.15f) else if (isCurrent) C.Accent.copy(alpha = 0.15f) else C.Inner),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(if (st.done) "✓" else "$n", fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                color = if (st.done) C.Green else if (isCurrent) C.Accent else C.Muted)
         }
-        if (!ok) TextButton(onClick) { Text(action, color = C.Accent) }
-        else if (okAction != null) TextButton(onClick) { Text(okAction, color = C.Muted) }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(st.title, fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal,
+                color = if (st.done) C.Muted else C.Text, fontSize = if (isCurrent) 17.sp else 15.sp)
+            if (st.done && st.doneDetail != null) Hint(st.doneDetail)
+            if (isCurrent) {
+                Spacer(Modifier.height(4.dp))
+                Hint(st.sub)
+                Spacer(Modifier.height(12.dp))
+                BigButton(st.action, onClick = st.onClick)
+            }
+        }
+        if (st.done && st.doneAction != null) TextButton(st.onClick) { Text(st.doneAction, color = C.Muted) }
+        if (!st.done && !isCurrent) TextButton(st.onClick) { Text(st.action, color = C.Muted) }
     }
 }
 

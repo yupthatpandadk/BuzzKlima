@@ -64,6 +64,11 @@ object Readiness {
     fun fullScreenAlarmOk(ctx: Context) =
         if (Build.VERSION.SDK_INT >= 34) ctx.getSystemService(NotificationManager::class.java).canUseFullScreenIntent() else true
 
+    /** How many setup steps are still missing (for the Start button). */
+    fun missing(ctx: Context, vwPkg: String) = listOf(
+        isInstalled(ctx, vwPkg), accessibilityOn(ctx), notificationsOn(ctx), fullScreenAlarmOk(ctx), batteryUnrestricted(ctx),
+    ).count { !it }
+
     fun allOk(ctx: Context, vwPkg: String) =
         isInstalled(ctx, vwPkg) && accessibilityOn(ctx) && notificationsOn(ctx) &&
             batteryUnrestricted(ctx) && fullScreenAlarmOk(ctx)

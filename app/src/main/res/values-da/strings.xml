@@ -97,7 +97,7 @@
     <string name="about_text">Uofficielt hobbyprojekt, ikke fra Volkswagen. Intet VW-login, ingen egen server, ingen sporing. Appen bruger kun internettet til to ting: vejrudsigten (bilens bynavn sendes til Open-Meteo.com, kan slås fra under Vejr) og at tjekke GitHub for nye versioner. Alt andet bliver på din telefon. Den virker ved at trykke på knapper i Volkswagen-appen for dig og tjekker VW-appens skærm efter hvert tryk, så den ved, at klimaet faktisk kører.</string>
 
     <string name="setup_title">Gør klar</string>
-    <string name="setup_sub">Hvert punkt er vigtigt for sikkerheden. Camper mode kan ikke startes, før alle er flueben.</string>
+    <string name="setup_sub">Fem hurtige trin. Hvert trin gør natten mere sikker.</string>
     <string name="setup_vw">Volkswagen-appen</string>
     <string name="setup_vw_missing">Ikke fundet – installer den og log ind</string>
     <string name="setup_a11y">Hjælpefunktion (tilgængelighed)</string>
@@ -254,4 +254,8 @@
     <string name="preset_name_hint">Navn, fx Sommer</string>
     <string name="preset_delete_title">Slet %1$s?</string>
     <string name="preset_delete">Slet</string>
+    <string name="setup_vw_sub">Appen, der styrer din bil. Installer den og log ind først.</string>
+    <string name="turn_on">Slå til</string>
+    <string name="setup_progress">%1$d af %2$d klar</string>
+    <string name="setup_steps_left">Gør klar først – %1$d trin mangler</string>
 </resources>

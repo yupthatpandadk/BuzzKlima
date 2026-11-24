@@ -131,7 +131,11 @@ fun HomeScreen(tick: Int) {
                     stringResource(R.string.phone_not_charging, phone.percent.coerceAtLeast(0)),
                     Modifier.padding(bottom = 8.dp), if (phone.percent in 0..40) C.Red else C.Accent,
                 )
-                BigButton(stringResource(R.string.start_camper), enabled = ready && okLength) {
+                val missing = remember(tick, s.vwPackage) { Readiness.missing(ctx, s.vwPackage) }
+                BigButton(
+                    if (!ready) stringResource(R.string.setup_steps_left, missing) else stringResource(R.string.start_camper),
+                    enabled = ready && okLength,
+                ) {
                     if (s.animalMode) confirmAnimal = true else startCamper()
                 }
             }
