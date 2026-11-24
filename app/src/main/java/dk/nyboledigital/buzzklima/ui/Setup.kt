@@ -93,12 +93,15 @@ fun SetupChecklist(tick: Int, showTest: Boolean = true) {
                 testing = true
                 scope.launch {
                     val r = withContext(Dispatchers.Default) { VwAutomator.peek(ctx) }
+                    r.outside?.let { o -> SettingsStore.update { it.copy(outsideTemp = Math.round(o).toDouble()) } }
                     bringBack(ctx)
                     testText = if (r.ok) ctx.getString(
                         R.string.test_ok,
                         if (r.reason == "RUNNING") ctx.getString(R.string.test_running) else ctx.getString(R.string.test_off),
                         if (r.battery >= 0) "${r.battery} %" else "?",
                         if (r.range >= 0) "${r.range} km" else "?",
+                        r.tempSetTo?.let { String.format(java.util.Locale.getDefault(), "%.1f°", it) } ?: "?",
+                        r.outside?.let { "${Math.round(it)}°" } ?: "?",
                     ) else ctx.getString(R.string.test_fail, r.reason)
                     testing = false
                 }

@@ -2,6 +2,7 @@ package dk.nyboledigital.buzzklima.automation
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Rect
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
 import dk.nyboledigital.buzzklima.data.RunLog
@@ -18,16 +19,32 @@ data class AutomationResult(
     val reason: String = "",
     val battery: Int = -1,
     val range: Int = -1,
+    val outside: Double? = null,
     val tempSetTo: Double? = null,
 )
 
 private enum class ClimateState { RUNNING, OFF, UNKNOWN }
 
+/** What we could read from the VW app's screens. */
+private class Info(var battery: Int = -1, var range: Int = -1, var outside: Double? = null) {
+    fun merge(o: Info) {
+        if (o.battery >= 0) battery = o.battery
+        if (o.range >= 0) range = o.range
+        if (o.outside != null) outside = o.outside
+    }
+}
+
 /**
- * Restarts the climate in the Volkswagen app: open app → find climate →
- * (stop if running) → set temperature → start → VERIFY it is running.
- * Every step has a timeout; nothing is assumed to have worked unless the
- * VW app's own screen confirms it.
+ * Restarts the climate in the Volkswagen app.
+ *
+ * Layout of the VW app (Danish, Nov 2026):
+ *  - Home: tile "Fra / Klimaregulering" (off) or "29.5° / Aktiveret" (on), "130 km", "Batteri 45%".
+ *  - Tapping the tile opens a sheet "Klimaregulering", "Ringsted: 0°C" (outside temperature),
+ *    a horizontal temperature ruler (… 29° [29.5°] HI) and a "Start" or "Stop" button.
+ *
+ * Steps: open app → read battery/range → open climate sheet → (Stop if running, wait for
+ * confirmation) → set temperature on the ruler → Start → wait until the VW app shows "Stop".
+ * Nothing is assumed to have worked unless the VW app's own screen confirms it.
  */
 object VwAutomator {
 
@@ -35,21 +52,22 @@ object VwAutomator {
     private const val MAX_RUN_MS = 4 * 60_000L
 
     private val batteryWords = listOf("batteri", "battery", "ladestand", "ladetilstand", "soc", "akku")
-    private val plusWords = listOf("+", "increase", "øg", "hæv", "højere", "varmere", "erhöhen", "wärmer", "temperature up", "temperatur op")
-    private val minusWords = listOf("-", "−", "decrease", "sænk", "lavere", "koldere", "verringern", "kälter", "temperature down", "temperatur ned")
-    private val tempRegex = Regex("^(\\d{2})(?:[.,](\\d))?\\s?°\\s?c?$")
+    private val tempRegex = Regex("^(\\d{2})(?:[.,](\\d))?\\s?(?:°\\s?c?)?$")
     private val pctRegex = Regex("(\\d{1,3})\\s?%")
     private val kmRegex = Regex("(\\d{1,4})\\s?km\\b")
+    private val numberRegex = Regex("^\\d{1,4}$")
+    /** "Ringsted: 0°C", "Outside: -3,5 °C" */
+    private val outsideRegex = Regex("(-?\\d{1,2}(?:[.,]\\d)?)\\s?°\\s?c\\b")
 
     suspend fun restart(ctx: Context, target: Double?, onlyStart: Boolean = false): AutomationResult = mutex.withLock {
         val svc = VwAccessibilityService.instance
             ?: return fail("Accessibility service is off")
         val s = SettingsStore.value
         if (s.vwPackage.isBlank()) return fail("No Volkswagen app selected")
-
         val launch = ctx.packageManager.getLaunchIntentForPackage(s.vwPackage)
             ?: return fail("Volkswagen app not installed")
 
+        val info = Info()
         svc.arm(MAX_RUN_MS)
         try {
             RunLog.add("Opening Volkswagen app")
@@ -58,11 +76,12 @@ object VwAutomator {
 
             waitFor(25_000) { svc.vwRoot() }
                 ?: return fail("Volkswagen app did not open (is the phone locked?)")
+            delay(1_500)   // let the home screen fill in
 
-            var state = findClimateScreen(svc, s)
-            val info = readInfo(svc)
+            var state = findClimateScreen(svc, s, info)
+            info.merge(readInfo(svc))
             if (state == ClimateState.UNKNOWN) return fail("Could not find the climate buttons", info)
-            RunLog.add("Climate is $state · battery ${info.first}% · ${info.second} km")
+            RunLog.add("Climate is $state · battery ${info.battery}% · ${info.range} km · outside ${info.outside}°")
 
             if (state == ClimateState.RUNNING && !onlyStart) {
                 val stop = find(svc.vwRoot(), s.labelsStop.labels(), s.labelsNever.labels())
@@ -86,41 +105,43 @@ object VwAutomator {
                 if (confirmed != ClimateState.RUNNING) return fail("VW app never confirmed Start", info)
             }
 
-            val after = readInfo(svc)
-            val bat = if (after.first >= 0) after.first else info.first
-            val km = if (after.second >= 0) after.second else info.second
+            info.merge(readInfo(svc))
             RunLog.add("Climate confirmed running")
-            AutomationResult(true, battery = bat, range = km, tempSetTo = tempSet)
+            AutomationResult(true, battery = info.battery, range = info.range, outside = info.outside, tempSetTo = tempSet)
         } catch (e: Exception) {
-            fail("Error: ${e.message}")
+            fail("Error: ${e.message}", info)
         } finally {
             svc.disarm()
         }
     }
 
-    /** Read-only status check (used by "Test" in setup). Presses nothing. */
+    /** Read-only status check (used by "Test" in setup). Opens the climate sheet but presses no Start/Stop. */
     suspend fun peek(ctx: Context): AutomationResult = mutex.withLock {
         val svc = VwAccessibilityService.instance ?: return fail("Accessibility service is off")
         val s = SettingsStore.value
         val launch = ctx.packageManager.getLaunchIntentForPackage(s.vwPackage) ?: return fail("Volkswagen app not installed")
+        val info = Info()
         svc.arm(60_000)
         try {
             launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             svc.startActivity(launch)
             waitFor(25_000) { svc.vwRoot() } ?: return fail("Volkswagen app did not open")
-            val state = findClimateScreen(svc, s)
-            val info = readInfo(svc)
+            delay(1_500)
+            val state = findClimateScreen(svc, s, info)
+            info.merge(readInfo(svc))
             if (state == ClimateState.UNKNOWN) return fail("Could not find the climate buttons", info)
-            RunLog.add("Test OK: climate is $state")
-            AutomationResult(true, reason = state.name, battery = info.first, range = info.second)
+            val t = currentTemp(svc)?.value
+            RunLog.add("Test OK: climate is $state · temp $t° · battery ${info.battery}% · ${info.range} km · outside ${info.outside}°")
+            AutomationResult(true, reason = state.name, battery = info.battery, range = info.range,
+                outside = info.outside, tempSetTo = t)
         } finally { svc.disarm() }
     }
 
     // ---------- helpers ----------
 
-    private fun fail(reason: String, info: Pair<Int, Int> = -1 to -1): AutomationResult {
+    private fun fail(reason: String, info: Info = Info()): AutomationResult {
         RunLog.add("FAILED: $reason")
-        return AutomationResult(false, reason, info.first, info.second)
+        return AutomationResult(false, reason, info.battery, info.range, info.outside)
     }
 
     private suspend fun <T> waitFor(ms: Long, step: Long = 500, f: () -> T?): T? {
@@ -148,14 +169,18 @@ object VwAutomator {
         return waitFor(ms, 1_000) { detect(svc.vwRoot(), s).takeIf { it == want } } ?: detect(svc.vwRoot(), s)
     }
 
-    /** Wait for the climate buttons; if not visible, tap the climate tile/menu to get there. */
-    private suspend fun findClimateScreen(svc: VwAccessibilityService, s: Settings): ClimateState {
+    /**
+     * Wait for the Start/Stop button; if not visible, tap the climate tile to open the sheet.
+     * Battery and range are read from the home screen on the way (the sheet hides them).
+     */
+    private suspend fun findClimateScreen(svc: VwAccessibilityService, s: Settings, info: Info): ClimateState {
         val end = SystemClock.elapsedRealtime() + 35_000
         var lastEntryTap = 0L
         while (SystemClock.elapsedRealtime() < end) {
             val root = svc.vwRoot()
             val st = detect(root, s)
             if (st != ClimateState.UNKNOWN) return st
+            info.merge(readInfo(svc))
             val now = SystemClock.elapsedRealtime()
             if (root != null && now - lastEntryTap > 5_000) {
                 find(root, s.labelsEntry.labels(), s.labelsNever.labels())?.let {
@@ -214,54 +239,98 @@ object VwAutomator {
         return null
     }
 
-    /** Best-effort read of battery % and range (km) from the VW app screen. */
-    private fun readInfo(svc: VwAccessibilityService): Pair<Int, Int> {
-        val texts = allNodes(svc.vwRoot()).flatMap { labelsOf(it) }
-        var bat = -1; var batScore = 0
+    /** Battery %, range (km) and outside temperature from every visible VW window. */
+    private fun readInfo(svc: VwAccessibilityService): Info {
+        val texts = svc.vwRoots().flatMap { allNodes(it) }.flatMap { labelsOf(it) }
+        val info = Info()
+        var batScore = 0
         texts.forEachIndexed { i, t ->
             pctRegex.find(t)?.let { m ->
                 val v = m.groupValues[1].toInt()
                 if (v in 0..100) {
                     val near = texts.subList((i - 2).coerceAtLeast(0), (i + 3).coerceAtMost(texts.size))
-                    val score = if (near.any { x -> batteryWords.any { x.contains(it) } }) 2 else 1
-                    if (score > batScore) { bat = v; batScore = score }
+                    val score = when {
+                        batteryWords.any { t.contains(it) } -> 3          // "Batteri 45%"
+                        near.any { x -> batteryWords.any { x.contains(it) } } -> 2
+                        else -> 0                                         // e.g. "charge to 80 %" banner: ignored
+                    }
+                    if (score > batScore) { info.battery = v; batScore = score }
                 }
             }
-        }
-        val km = texts.firstNotNullOfOrNull { kmRegex.find(it)?.groupValues?.get(1)?.toIntOrNull() } ?: -1
-        return bat to km
-    }
-
-    private fun readTemp(svc: VwAccessibilityService): Double? =
-        allNodes(svc.vwRoot()).flatMap { labelsOf(it) }.firstNotNullOfOrNull { t ->
-            tempRegex.find(t)?.let { m ->
-                val whole = m.groupValues[1].toDouble()
-                val dec = m.groupValues[2].ifEmpty { "0" }.toDouble() / 10
-                (whole + dec).takeIf { it in 14.0..32.0 }
+            if (info.range < 0) {
+                kmRegex.find(t)?.let { info.range = it.groupValues[1].toInt() }
+                // "130" and "km" are separate texts in the VW app
+                if (info.range < 0 && t == "km" && i > 0 && numberRegex.matches(texts[i - 1])) info.range = texts[i - 1].toInt()
+            }
+            if (info.outside == null && t.contains(':')) {
+                outsideRegex.find(t)?.let { info.outside = it.groupValues[1].replace(',', '.').toDoubleOrNull() }
             }
         }
+        return info
+    }
 
-    private fun findStepButton(svc: VwAccessibilityService, words: List<String>): AccessibilityNodeInfo? =
-        allNodes(svc.vwRoot()).firstOrNull { n ->
-            n.isVisibleToUser && clickTarget(n) != null &&
-                labelsOf(n).any { l -> words.any { w -> l == w || (w.length > 1 && l.contains(w)) } }
+    // ---------- temperature ruler ----------
+
+    private class TempNode(val value: Double, val node: AccessibilityNodeInfo, val bounds: Rect)
+
+    private fun tempNodes(svc: VwAccessibilityService): List<TempNode> =
+        allNodes(svc.vwRoot()).mapNotNull { n ->
+            val t = norm(n.text).ifEmpty { return@mapNotNull null }
+            val m = tempRegex.find(t) ?: return@mapNotNull null
+            val v = m.groupValues[1].toDouble() + m.groupValues[2].ifEmpty { "0" }.toDouble() / 10
+            if (v !in 15.0..30.0) return@mapNotNull null
+            val r = Rect(); n.getBoundsInScreen(r)
+            if (r.width() <= 0 || r.height() <= 0) null else TempNode(v, n, r)
         }
 
-    /** Step the VW temperature with its +/- buttons. Best effort: never fails the restart. */
+    /** The selected value is the biggest text on the ruler (the neighbours are small and faded). */
+    private fun currentTemp(svc: VwAccessibilityService): TempNode? =
+        tempNodes(svc).maxByOrNull { it.bounds.height() }
+
+    /**
+     * Move the VW temperature ruler to [target] one 0.5° step at a time, re-reading after each step.
+     * Tries, in order: tap the neighbouring value, a slow drag of one step, a scroll action.
+     * Best effort: if the ruler doesn't move, the restart still goes ahead at the current temperature.
+     */
     private suspend fun setTemperature(svc: VwAccessibilityService, target: Double): Double? {
-        var current = readTemp(svc) ?: run { RunLog.add("Temperature not visible, skipping"); return null }
+        var cur = currentTemp(svc) ?: run { RunLog.add("Temperature not visible, skipping"); return null }
+        val start = cur.value
         var stuck = 0
-        repeat(30) {
-            val diff = target - current
-            if (abs(diff) < 0.25) { RunLog.add("Temperature set to $current°"); return current }
-            val btn = findStepButton(svc, if (diff > 0) plusWords else minusWords)
-                ?: run { RunLog.add("Temperature buttons not found"); return null }
-            svc.click(btn)
-            delay(800)
-            val now = readTemp(svc) ?: return null
-            if (now == current) { if (++stuck >= 3) { RunLog.add("Temperature did not change"); return null } } else stuck = 0
-            current = now
+        repeat(40) {
+            val diff = target - cur.value
+            if (abs(diff) < 0.25) {
+                if (cur.value != start) RunLog.add("Temperature set to ${cur.value}°")
+                return cur.value
+            }
+            val up = diff > 0
+            val cx = cur.bounds.centerX()
+            val cy = cur.bounds.centerY()
+            val neighbour = tempNodes(svc)
+                .filter { if (up) it.bounds.centerX() > cx else it.bounds.centerX() < cx }
+                .minByOrNull { abs(it.bounds.centerX() - cx) }
+            val stepPx = neighbour?.let { abs(it.bounds.centerX() - cx) } ?: (cur.bounds.width() * 1.2).toInt()
+
+            // Higher values sit to the right, so dragging the ruler LEFT increases the temperature.
+            suspend fun drag() = svc.drag(cx.toFloat(), cy.toFloat(), (if (up) cx - stepPx else cx + stepPx).toFloat(), cy.toFloat())
+            fun scroll(): Boolean {
+                var sc: AccessibilityNodeInfo? = cur.node
+                var d = 0
+                while (sc != null && !sc.isScrollable && d < 6) { sc = sc.parent; d++ }
+                return sc?.let { svc.scroll(it, up) } ?: false
+            }
+            when (stuck) {
+                0 -> { val tapped = neighbour?.node?.takeIf { it.isClickable }?.let { svc.click(it) } ?: false
+                       if (!tapped) drag() }
+                1, 2 -> drag()
+                else -> if (!scroll()) drag()
+            }
+            delay(900)
+            val now = currentTemp(svc) ?: return null
+            if (now.value == cur.value) {
+                if (++stuck >= 4) { RunLog.add("Temperature ruler did not move, keeping ${cur.value}°"); return cur.value }
+            } else stuck = 0
+            cur = now
         }
-        return current
+        return cur.value
     }
 }

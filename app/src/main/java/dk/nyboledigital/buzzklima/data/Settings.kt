@@ -46,6 +46,9 @@ data class Settings(
         const val DEFAULT_STOP =
             "Stop klimatisering, Stop klima, Stop, Sluk, Stop climate control, Stop climate, Turn off, Klimatisierung stoppen, Stoppen, Ausschalten"
         const val DEFAULT_ENTRY =
+            "Klimaregulering, Klimatisering, Klima, Climate control, Climatisation, Air conditioning, Klimatisierung"
+        /** Default from v1.0 — upgraded automatically on load. */
+        const val OLD_DEFAULT_ENTRY =
             "Klimatisering, Klima, Climate control, Climatisation, Air conditioning, Klimatisierung"
         /** Buttons containing these words are NEVER pressed (e.g. charging, locking). */
         const val DEFAULT_NEVER =
@@ -114,7 +117,8 @@ object SettingsStore {
                 outsideTemp = prefs.getFloat("outsideTemp", d.outsideTemp.toFloat()).toDouble(),
                 labelsStart = prefs.getString("labelsStart", d.labelsStart) ?: d.labelsStart,
                 labelsStop = prefs.getString("labelsStop", d.labelsStop) ?: d.labelsStop,
-                labelsEntry = prefs.getString("labelsEntry", d.labelsEntry) ?: d.labelsEntry,
+                labelsEntry = (prefs.getString("labelsEntry", d.labelsEntry) ?: d.labelsEntry)
+                    .let { if (it == Settings.OLD_DEFAULT_ENTRY) Settings.DEFAULT_ENTRY else it },
                 labelsNever = prefs.getString("labelsNever", d.labelsNever) ?: d.labelsNever,
             )
         )

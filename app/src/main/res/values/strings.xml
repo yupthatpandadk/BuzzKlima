@@ -25,7 +25,7 @@
     <string name="battery_forecast">Battery forecast</string>
     <string name="estimate_default">default estimate</string>
     <string name="estimate_fitted">estimate fitted to %1$d session(s)</string>
-    <string name="outside_approx">Outside approx.</string>
+    <string name="outside_approx">Outside</string>
     <string name="forecast_note">The forecast gets better after a night or two – the app learns how much your Buzz uses.</string>
     <string name="animal_mode_short">Animal mode</string>
     <string name="night_temp_short">Night temp −%1$d°</string>
@@ -86,7 +86,7 @@
     <string name="sec_car">Car</string>
     <string name="car_name">Name</string>
     <string name="sync_temp">Set temperature in the VW app</string>
-    <string name="sync_temp_sub">Taps + / − in the VW app at each restart (needed for night temperature).</string>
+    <string name="sync_temp_sub">Turns the temperature ruler in the VW app at each restart (needed for night temperature).</string>
     <string name="sec_setup">Setup</string>
     <string name="sec_advanced">Advanced</string>
     <string name="advanced_sub">Only if the VW app changes its buttons. Comma-separated texts the app looks for.</string>
@@ -123,10 +123,10 @@
     <string name="disclosure_title">Accessibility access</string>
     <string name="disclosure_text">Buzz Klima uses Android\'s accessibility service to press the climate Start/Stop buttons in the Volkswagen app for you, and to read the VW app\'s screen to confirm the climate started and to show battery and range.\n\nIt only does this inside the Volkswagen app, and only while a restart it started itself is running. It does not read other apps, does not collect or share any data, and the app has no internet access.\n\nOn the next screen, find \"Buzz Klima\" under installed apps and turn it on.</string>
     <string name="disclosure_ok">Continue</string>
-    <string name="test_sub">Test: opens the VW app and checks that the climate buttons can be found. Presses nothing.</string>
+    <string name="test_sub">Test: opens the VW app and opens the climate panel and checks that everything can be found. Does not start or stop the climate.</string>
     <string name="test_button">Test connection</string>
     <string name="testing">Testing…</string>
-    <string name="test_ok">✓ Works. Climate is %1$s · battery %2$s · range %3$s</string>
+    <string name="test_ok">✓ Works. Climate is %1$s · battery %2$s · range %3$s · set to %4$s · outside %5$s</string>
     <string name="test_running">on</string>
     <string name="test_off">off</string>
     <string name="test_fail">✗ %1$s. Open the climate screen in the VW app once yourself and try again, or check Advanced → Button texts.</string>

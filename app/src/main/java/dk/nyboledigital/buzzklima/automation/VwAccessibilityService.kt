@@ -71,6 +71,46 @@ class VwAccessibilityService : AccessibilityService() {
         } catch (e: Exception) { null }
     }
 
+    /** All on-screen windows of the VW app (home screen + the climate sheet on top of it). */
+    fun vwRoots(): List<AccessibilityNodeInfo> {
+        val pkg = SettingsStore.value.vwPackage
+        if (pkg.isBlank()) return emptyList()
+        val list = try {
+            windows.mapNotNull { it.root }.filter { it.packageName?.toString() == pkg }
+        } catch (e: Exception) { emptyList() }
+        return list.ifEmpty { listOfNotNull(vwRoot()) }
+    }
+
+    /** True if the point is inside a VW app window (gestures never land anywhere else). */
+    private fun insideVw(x: Float, y: Float): Boolean = vwRoots().any { r ->
+        val b = android.graphics.Rect(); r.getBoundsInScreen(b); b.contains(x.toInt(), y.toInt())
+    }
+
+    /** Slow one-finger drag (no fling), used to turn the VW temperature ruler one step. */
+    suspend fun drag(x1: Float, y1: Float, x2: Float, y2: Float, durationMs: Long = 600): Boolean {
+        if (!armed()) { RunLog.add("Blocked gesture: not armed"); return false }
+        if (!insideVw(x1, y1) || !insideVw(x2, y2)) { RunLog.add("Blocked gesture outside VW app"); return false }
+        val path = android.graphics.Path().apply { moveTo(x1, y1); lineTo(x2, y2) }
+        val gesture = android.accessibilityservice.GestureDescription.Builder()
+            .addStroke(android.accessibilityservice.GestureDescription.StrokeDescription(path, 0, durationMs))
+            .build()
+        return kotlinx.coroutines.suspendCancellableCoroutine { cont ->
+            val ok = dispatchGesture(gesture, object : GestureResultCallback() {
+                override fun onCompleted(g: android.accessibilityservice.GestureDescription?) { if (cont.isActive) cont.resumeWith(Result.success(true)) }
+                override fun onCancelled(g: android.accessibilityservice.GestureDescription?) { if (cont.isActive) cont.resumeWith(Result.success(false)) }
+            }, null)
+            if (!ok && cont.isActive) cont.resumeWith(Result.success(false))
+        }
+    }
+
+    /** Scroll a scrollable VW node one page forward/backward. */
+    fun scroll(node: AccessibilityNodeInfo, forward: Boolean): Boolean {
+        if (!armed() || node.packageName?.toString() != SettingsStore.value.vwPackage) return false
+        return node.performAction(
+            if (forward) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
+        )
+    }
+
     /** Click a node (or its nearest clickable parent) — only inside the VW app and only while armed. */
     fun click(node: AccessibilityNodeInfo): Boolean {
         if (!armed()) { RunLog.add("Blocked click: not armed"); return false }

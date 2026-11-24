@@ -202,9 +202,12 @@ class CamperService : Service() {
                         lastBattery = if (result.battery >= 0) result.battery else it.lastBattery,
                         startBattery = if (it.startBattery < 0) result.battery else it.startBattery,
                         lastRange = if (result.range >= 0) result.range else it.lastRange,
+                        outsideTemp = result.outside ?: it.outsideTemp,
                         message = "",
                     )
                 }
+                // Real outside temperature from the VW app keeps the battery forecast accurate.
+                result.outside?.let { o -> SettingsStore.update { it.copy(outsideTemp = Math.round(o).toDouble()) } }
                 Schedule.set(this, Schedule.ACTION_TICK, next)
                 Schedule.set(this, Schedule.ACTION_WATCHDOG,
                     t + Schedule.CLIMATE_RUN_MS + s.wakeAlarmDelayMin * 60_000L)

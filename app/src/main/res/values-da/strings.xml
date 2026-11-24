@@ -82,7 +82,7 @@
     <string name="sec_car">Bil</string>
     <string name="car_name">Navn</string>
     <string name="sync_temp">Indstil temperatur i VW-appen</string>
-    <string name="sync_temp_sub">Trykker + / − i VW-appen ved hver genstart (nødvendigt for nattemperatur).</string>
+    <string name="sync_temp_sub">Drejer temperaturskalaen i VW-appen ved hver genstart (nødvendigt for nattemperatur).</string>
     <string name="sec_setup">Opsætning</string>
     <string name="sec_advanced">Avanceret</string>
     <string name="advanced_sub">Kun hvis VW-appen ændrer sine knapper. Kommaseparerede tekster, appen leder efter.</string>
@@ -118,10 +118,10 @@
     <string name="disclosure_title">Hjælpefunktion</string>
     <string name="disclosure_text">Buzz Klima bruger Androids hjælpefunktion (tilgængelighedstjeneste) til at trykke på klimaets Start/Stop-knapper i Volkswagen-appen for dig og til at læse VW-appens skærm, så den kan bekræfte, at klimaet startede, og vise batteri og rækkevidde.\n\nDet sker kun inde i Volkswagen-appen og kun mens en genstart, appen selv har sat i gang, kører. Den læser ikke andre apps, indsamler eller deler ingen data, og appen har ingen internetadgang.\n\nPå næste skærm: find \"Buzz Klima\" under installerede apps og slå den til.</string>
     <string name="disclosure_ok">Fortsæt</string>
-    <string name="test_sub">Test: åbner VW-appen og tjekker, at klimaknapperne kan findes. Trykker ikke på noget.</string>
+    <string name="test_sub">Test: åbner VW-appen og åbner klimapanelet og tjekker, at alt kan findes. Starter og stopper ikke klimaet.</string>
     <string name="test_button">Test forbindelsen</string>
     <string name="testing">Tester…</string>
-    <string name="test_ok">✓ Virker. Klimaet er %1$s · batteri %2$s · rækkevidde %3$s</string>
+    <string name="test_ok">✓ Virker. Klimaet er %1$s · batteri %2$s · rækkevidde %3$s · indstillet til %4$s · ude %5$s</string>
     <string name="test_running">tændt</string>
     <string name="test_off">slukket</string>
     <string name="test_fail">✗ %1$s. Åbn selv klimaskærmen i VW-appen én gang og prøv igen, eller tjek Avanceret → Knaptekster.</string>
