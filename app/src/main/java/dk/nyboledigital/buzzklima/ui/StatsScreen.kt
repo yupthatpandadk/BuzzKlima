@@ -47,7 +47,7 @@ fun StatsScreen() {
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(R.string.tab_stats), color = C.Text, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.tab_stats), style = dk.nyboledigital.buzzklima.ui.theme.T.title)
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Tile(Modifier.weight(1f), records.size.toString(), stringResource(R.string.stat_sessions))
@@ -118,7 +118,7 @@ private fun Double.twoDec() = String.format(Locale.getDefault(), "%.2f", this)
 @Composable
 private fun Tile(modifier: Modifier, value: String, label: String) {
     SectionCard(modifier) {
-        Text(value, color = C.Text, fontSize = 22.sp, fontWeight = FontWeight.Medium)
+        Text(value, style = dk.nyboledigital.buzzklima.ui.theme.T.number)
         Hint(label)
     }
 }

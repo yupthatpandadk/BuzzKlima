@@ -52,6 +52,7 @@ import dk.nyboledigital.buzzklima.data.SessionStore
 import dk.nyboledigital.buzzklima.data.SettingsStore
 import dk.nyboledigital.buzzklima.ui.theme.BuzzTheme
 import dk.nyboledigital.buzzklima.ui.theme.C
+import dk.nyboledigital.buzzklima.ui.theme.T
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -117,7 +118,7 @@ private fun NightScreen() {
     LaunchedEffect(brightness) { setBrightness(activity, brightness) }
 
     val clock = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
-    val dim = Color(0xFF9AA4AE)
+    val dim = Color(0xFFB5AE9C)   // moonlight, dimmed for the dark
 
     Box(
         Modifier.fillMaxSize().background(Color.Black).pointerInput(Unit) {
@@ -132,7 +133,7 @@ private fun NightScreen() {
             Modifier.offset(shift.first.dp, shift.second.dp).padding(28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(clock.format(Date(now)), color = dim, fontSize = 96.sp, fontWeight = FontWeight.Thin)
+            Text(clock.format(Date(now)), style = T.display.copy(fontSize = 112.sp, lineHeight = 116.sp, color = dim))
             Spacer(Modifier.height(8.dp))
 
             val (dotColor, status) = when {
@@ -151,6 +152,13 @@ private fun NightScreen() {
 
             if (st.active) {
                 Column(Modifier.width(320.dp)) {
+                    NightStrip(
+                        start = st.startAt, end = st.endAt, intervalMin = s.intervalMin,
+                        night = nightBand(s, st.startAt, st.endAt), nightDrop = s.nightDrop,
+                        batteryStart = null, batteryEnd = null, guardLimit = null,
+                        now = if (st.phase == Phase.WAITING) null else maxOf(now, st.startAt), dim = 0.55f,
+                    )
+                    Spacer(Modifier.height(18.dp))
                     NightRow(stringResource(R.string.next_restart), if (st.nextTickAt > now) fmtTime(st.nextTickAt) else "–")
                     NightRow(stringResource(R.string.ends), fmtTime(st.endAt))
                     NightRow(stringResource(R.string.battery), batteryText(st.lastBattery, st.startBattery, ctx))
@@ -192,9 +200,9 @@ private fun NightScreen() {
 private fun NightRow(label: String, value: String) {
     Column {
         Row(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-            Text(label, color = Color(0xFF6B757F), fontSize = 16.sp, modifier = Modifier.weight(1f))
-            Text(value, color = Color(0xFF9AA4AE), fontSize = 16.sp)
+            Text(label, style = T.body.copy(color = Color(0xFF66738A)), modifier = Modifier.weight(1f))
+            Text(value, style = T.numberSmall.copy(fontSize = 17.sp, color = Color(0xFFA9A291)))
         }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF1C2228)))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF161E2C)))
     }
 }

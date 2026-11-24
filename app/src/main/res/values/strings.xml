@@ -200,4 +200,18 @@
     <string name="too_short">The end time must be at least 15 minutes after the start.</string>
     <string name="reason_too_short">Not started: less than 15 minutes between start and end</string>
     <string name="reason_end_before_start">End time reached before the climate started</string>
+    <string name="tonight">Tonight</string>
+    <string name="uses_about">The climate uses about %1$d %% of the battery,</string>
+    <string name="check_for_battery">Check the car to see the battery line.</string>
+    <string name="start_now">Start now</string>
+    <string name="start_later">Start later</string>
+    <string name="duration_total">Climate for %1$d h %2$d min in total</string>
+    <string name="car_title">The car</string>
+    <string name="outside_now">Outside in %1$s</string>
+    <string name="lowest_tonight">Lowest tonight</string>
+    <string name="safety_title">Safety</string>
+    <string name="errors_n">%1$d failed</string>
+    <string name="strip_restarts">%1$d restarts, every %2$d min</string>
+    <string name="strip_night">−%1$d° from %2$s</string>
+    <string name="strip_guard">guard %1$d %%</string>
 </resources>

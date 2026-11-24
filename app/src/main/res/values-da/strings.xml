@@ -192,4 +192,18 @@
     <string name="too_short">Sluttidspunktet skal være mindst 15 minutter efter start.</string>
     <string name="reason_too_short">Ikke startet: under 15 minutter mellem start og slut</string>
     <string name="reason_end_before_start">Sluttidspunktet blev nået, før klimaet startede</string>
+    <string name="tonight">I nat</string>
+    <string name="uses_about">Klimaet bruger ca. %1$d %% af batteriet,</string>
+    <string name="check_for_battery">Tjek bilen for at se batterilinjen.</string>
+    <string name="start_now">Start nu</string>
+    <string name="start_later">Start senere</string>
+    <string name="duration_total">Klima i alt %1$d t %2$d min</string>
+    <string name="car_title">Bilen</string>
+    <string name="outside_now">Ude i %1$s</string>
+    <string name="lowest_tonight">Laveste i nat</string>
+    <string name="safety_title">Sikkerhed</string>
+    <string name="errors_n">%1$d fejlede</string>
+    <string name="strip_restarts">%1$d genstarter, hvert %2$d. min</string>
+    <string name="strip_night">−%1$d° fra %2$s</string>
+    <string name="strip_guard">vagt %1$d %%</string>
 </resources>
