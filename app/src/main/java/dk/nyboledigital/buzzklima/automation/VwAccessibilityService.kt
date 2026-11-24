@@ -103,6 +103,65 @@ class VwAccessibilityService : AccessibilityService() {
         }
     }
 
+    private fun foregroundPackage(): String? = rootInActiveWindow?.packageName?.toString()
+
+    /**
+     * Bring Buzz Klima back to the front after working in the VW app, and CHECK that it worked.
+     * 1) Launch our screen (with the Android 14+ background-start opt-in).
+     * 2) If the VW app is still in front, press Back inside the VW app (max 3×) — that closes the
+     *    climate sheet and returns to Buzz Klima, which opened the VW app.
+     * 3) Launch once more.
+     */
+    suspend fun returnTo(cls: Class<*>): Boolean {
+        val me = packageName
+        val vw = SettingsStore.value.vwPackage
+        val intent = android.content.Intent(this, cls).addFlags(
+            android.content.Intent.FLAG_ACTIVITY_NEW_TASK or
+                android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or
+                android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP
+        )
+        fun launch() {
+            try {
+                val pi = android.app.PendingIntent.getActivity(
+                    this, 40, intent,
+                    android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
+                )
+                val opts = android.app.ActivityOptions.makeBasic()
+                if (android.os.Build.VERSION.SDK_INT >= 34) {
+                    @Suppress("DEPRECATION")
+                    opts.setPendingIntentBackgroundActivityStartMode(
+                        android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
+                    )
+                }
+                pi.send(this, 0, null, null, null, null, opts.toBundle())
+            } catch (e: Exception) {
+                try { startActivity(intent) } catch (_: Exception) {}
+            }
+        }
+        suspend fun waitOurs(ms: Long): Boolean {
+            val end = SystemClock.elapsedRealtime() + ms
+            while (SystemClock.elapsedRealtime() < end) {
+                if (foregroundPackage() == me) return true
+                kotlinx.coroutines.delay(250)
+            }
+            return false
+        }
+
+        launch()
+        if (waitOurs(2_500)) return true
+
+        RunLog.add("Return to app blocked by Android, using Back")
+        repeat(3) {
+            if (foregroundPackage() != vw) return@repeat          // only ever press Back inside the VW app
+            performGlobalAction(GLOBAL_ACTION_BACK)
+            if (waitOurs(1_200)) return true
+        }
+        launch()
+        val ok = waitOurs(2_000)
+        if (!ok) RunLog.add("Could not return to Buzz Klima (front app: ${foregroundPackage()})")
+        return ok
+    }
+
     /** Scroll a scrollable VW node one page forward/backward. */
     fun scroll(node: AccessibilityNodeInfo, forward: Boolean): Boolean {
         if (!armed() || node.packageName?.toString() != SettingsStore.value.vwPackage) return false

@@ -131,9 +131,11 @@ fun SetupChecklist(tick: Int, showTest: Boolean = true) {
 }
 
 /** Return to our app after the VW app has been opened for a test. */
-fun bringBack(ctx: Context) {
+suspend fun bringBack(ctx: Context) {
+    val svc = VwAccessibilityService.instance
+    if (svc != null) { svc.returnTo(MainActivity::class.java); return }
     val i = Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
-    try { (VwAccessibilityService.instance ?: ctx).startActivity(i) } catch (_: Exception) {}
+    try { ctx.startActivity(i) } catch (_: Exception) {}
 }
 
 @Composable

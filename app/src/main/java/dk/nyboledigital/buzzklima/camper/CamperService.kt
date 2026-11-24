@@ -207,7 +207,9 @@ class CamperService : Service() {
             } else {
                 VwAutomator.restart(this@CamperService, target)
             }
-            showNightScreen()
+            // Back to the night screen, verified (falls back to pressing Back in the VW app).
+            dk.nyboledigital.buzzklima.automation.VwAccessibilityService.instance?.returnTo(NightActivity::class.java)
+                ?: showNightScreen()
             CarStore.update(result.battery, result.range, result.outside, result.place)
             scope.launch { Weather.refresh() }
 
