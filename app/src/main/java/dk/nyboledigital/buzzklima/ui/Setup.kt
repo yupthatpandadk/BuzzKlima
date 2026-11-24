@@ -93,7 +93,8 @@ fun SetupChecklist(tick: Int, showTest: Boolean = true) {
                 testing = true
                 scope.launch {
                     val r = withContext(Dispatchers.Default) { VwAutomator.peek(ctx) }
-                    r.outside?.let { o -> SettingsStore.update { it.copy(outsideTemp = Math.round(o).toDouble()) } }
+                    dk.nyboledigital.buzzklima.data.CarStore.update(r.battery, r.range, r.outside, r.place)
+                    dk.nyboledigital.buzzklima.data.Weather.refresh()
                     bringBack(ctx)
                     testText = if (r.ok) ctx.getString(
                         R.string.test_ok,

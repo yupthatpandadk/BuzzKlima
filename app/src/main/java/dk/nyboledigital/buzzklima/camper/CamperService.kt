@@ -23,6 +23,8 @@ import dk.nyboledigital.buzzklima.data.SessionRecord
 import dk.nyboledigital.buzzklima.data.SessionStore
 import dk.nyboledigital.buzzklima.data.SettingsStore
 import dk.nyboledigital.buzzklima.data.StatsStore
+import dk.nyboledigital.buzzklima.data.CarStore
+import dk.nyboledigital.buzzklima.data.Weather
 import dk.nyboledigital.buzzklima.ui.AlarmActivity
 import dk.nyboledigital.buzzklima.ui.NightActivity
 import kotlinx.coroutines.CoroutineScope
@@ -96,13 +98,14 @@ class CamperService : Service() {
         val now = System.currentTimeMillis()
         val start = Schedule.plannedStart(s, now)
         val end = Schedule.plannedEnd(s, start)
+        scope.launch { Weather.refresh() }
         SessionStore.update {
             it.copy(
                 active = true, phase = if (start > now) Phase.WAITING else Phase.RESTARTING,
                 startAt = start, endAt = end, nextTickAt = start, lastConfirmedStartAt = 0,
                 restarts = 0, failures = 0, consecutiveFailures = 0,
                 startBattery = -1, lastBattery = -1, lastRange = -1,
-                currentTarget = Schedule.targetAt(s, start, end), outsideTemp = s.outsideTemp,
+                currentTarget = Schedule.targetAt(s, start, end), outsideTemp = Weather.outsideFor(start, end),
                 message = "", stopReason = "",
             )
         }
@@ -136,7 +139,9 @@ class CamperService : Service() {
                 StatsStore.add(
                     SessionRecord(
                         st.startAt, st.lastConfirmedStartAt, st.startBattery, st.lastBattery,
-                        SettingsStore.value.targetTemp, st.outsideTemp, st.restarts, st.failures,
+                        SettingsStore.value.targetTemp,
+                        Weather.value.average(st.startAt, st.lastConfirmedStartAt) ?: st.outsideTemp,
+                        st.restarts, st.failures,
                     )
                 )
             }
@@ -163,7 +168,8 @@ class CamperService : Service() {
 
         // Battery guard: stop BEFORE going below the user's limit.
         if (s.batteryGuardEnabled && st.lastBattery >= 0) {
-            val nextUse = StatsStore.model.perHour(st.currentTarget, st.outsideTemp) * s.intervalMin / 60.0
+            val outsideNext = Weather.outsideFor(now, now + s.intervalMin * 60_000L)
+            val nextUse = StatsStore.model.perHour(st.currentTarget, outsideNext) * s.intervalMin / 60.0
             if (st.lastBattery - nextUse < s.batteryLimit) {
                 val reason = getString(R.string.reason_battery, st.lastBattery, s.batteryLimit)
                 finishSession(reason)
@@ -191,6 +197,8 @@ class CamperService : Service() {
                 VwAutomator.restart(this@CamperService, target)
             }
             showNightScreen()
+            CarStore.update(result.battery, result.range, result.outside, result.place)
+            scope.launch { Weather.refresh() }
 
             val t = System.currentTimeMillis()
             if (result.ok) {
@@ -206,8 +214,6 @@ class CamperService : Service() {
                         message = "",
                     )
                 }
-                // Real outside temperature from the VW app keeps the battery forecast accurate.
-                result.outside?.let { o -> SettingsStore.update { it.copy(outsideTemp = Math.round(o).toDouble()) } }
                 Schedule.set(this, Schedule.ACTION_TICK, next)
                 Schedule.set(this, Schedule.ACTION_WATCHDOG,
                     t + Schedule.CLIMATE_RUN_MS + s.wakeAlarmDelayMin * 60_000L)

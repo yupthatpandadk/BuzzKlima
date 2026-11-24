@@ -28,7 +28,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dk.nyboledigital.buzzklima.R
+import dk.nyboledigital.buzzklima.data.CarStore
 import dk.nyboledigital.buzzklima.data.RunLog
+import dk.nyboledigital.buzzklima.data.Weather
 import dk.nyboledigital.buzzklima.data.SessionStore
 import dk.nyboledigital.buzzklima.data.Settings
 import dk.nyboledigital.buzzklima.data.SettingsStore
@@ -131,6 +133,31 @@ fun SettingsScreen(tick: Int) {
             Spacer(Modifier.height(8.dp))
             SwitchRow(stringResource(R.string.sync_temp), stringResource(R.string.sync_temp_sub), s.syncTemperature) { v ->
                 SettingsStore.update { it.copy(syncTemperature = v) }
+            }
+        }
+
+        SectionHeader(stringResource(R.string.sec_weather))
+        SectionCard {
+            val car by CarStore.flow.collectAsState()
+            val w by Weather.flow.collectAsState()
+            SwitchRow(stringResource(R.string.weather_toggle), stringResource(R.string.weather_toggle_sub), s.weatherEnabled) { v ->
+                SettingsStore.update { it.copy(weatherEnabled = v) }
+            }
+            if (s.weatherEnabled) {
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = s.weatherPlace,
+                    onValueChange = { v -> SettingsStore.update { it.copy(weatherPlace = v.take(40)) } },
+                    label = { Text(stringResource(R.string.weather_place)) },
+                    placeholder = { Text(car.place.ifBlank { stringResource(R.string.weather_place_auto) }) },
+                    singleLine = true, modifier = Modifier.fillMaxWidth(), colors = fieldColors(),
+                )
+                Hint(
+                    if (w.valid) stringResource(R.string.weather_status, w.place, fmtTime(w.fetchedAt))
+                    else stringResource(R.string.weather_place_hint),
+                    Modifier.padding(top = 6.dp),
+                )
+                Hint(stringResource(R.string.weather_attribution), Modifier.padding(top = 2.dp))
             }
         }
 

@@ -36,7 +36,14 @@ import dk.nyboledigital.buzzklima.data.Phase
 import dk.nyboledigital.buzzklima.data.SessionStore
 import dk.nyboledigital.buzzklima.data.Settings
 import dk.nyboledigital.buzzklima.data.SettingsStore
+import dk.nyboledigital.buzzklima.data.CarStore
 import dk.nyboledigital.buzzklima.data.StatsStore
+import dk.nyboledigital.buzzklima.data.Weather
+import dk.nyboledigital.buzzklima.automation.VwAutomator
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import dk.nyboledigital.buzzklima.ui.theme.C
 import kotlinx.coroutines.delay
 import java.text.DateFormat
@@ -50,9 +57,10 @@ fun HomeScreen(tick: Int) {
     val ctx = LocalContext.current
     val s by SettingsStore.flow.collectAsState()
     val st by SessionStore.flow.collectAsState()
-    val stats by StatsStore.flow.collectAsState()
+    val car by CarStore.flow.collectAsState()
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { delay(30_000); now = System.currentTimeMillis() } }
+    LaunchedEffect(s.weatherEnabled, s.weatherPlace, car.place) { Weather.refresh() }
 
     val ready = remember(tick, s.vwPackage) { Readiness.allOk(ctx, s.vwPackage) }
     var confirmAnimal by remember { mutableStateOf(false) }
@@ -78,6 +86,8 @@ fun HomeScreen(tick: Int) {
         }
 
         if (!ready) SetupChecklist(tick)
+
+        CarNowCard(ready && !st.active)
 
         if (st.active) {
             ActiveCard(now)
@@ -136,28 +146,8 @@ fun HomeScreen(tick: Int) {
                 )
             }
 
-            // Battery forecast
-            val model = StatsStore.model
-            val forecast = model.forecast(mins / 60.0, s.targetTemp, s.outsideTemp)
-            SectionCard {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Label(stringResource(R.string.battery_forecast))
-                        Text("≈ ${forecast.roundToInt()} %", color = C.Text, fontSize = 30.sp, fontWeight = FontWeight.Medium)
-                        Hint(
-                            if (model.sessions == 0) stringResource(R.string.estimate_default)
-                            else stringResource(R.string.estimate_fitted, model.sessions)
-                        )
-                    }
-                    Column(horizontalAlignment = Alignment.End) {
-                        Label(stringResource(R.string.outside_approx))
-                        Stepper(s.outsideTemp.roundToInt().toString() + "°",
-                            onMinus = { SettingsStore.update { it.copy(outsideTemp = it.outsideTemp - 1) } },
-                            onPlus = { SettingsStore.update { it.copy(outsideTemp = it.outsideTemp + 1) } })
-                    }
-                }
-                if (stats.isEmpty()) Hint(stringResource(R.string.forecast_note), Modifier.padding(top = 8.dp))
-            }
+            // Battery forecast (outside temperature from the weather forecast when available)
+            ForecastCard(start, end, mins)
 
             // Summary of safety settings
             SectionCard {
@@ -256,5 +246,112 @@ fun InfoRow(label: String, value: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
         Text(label, color = C.Muted, modifier = Modifier.weight(1f))
         Text(value, color = C.Text)
+    }
+}
+
+
+/** Battery, range and outside temperature as last read from the VW app, with a "Check now" button. */
+@Composable
+private fun CarNowCard(canCheck: Boolean) {
+    val ctx = LocalContext.current
+    val car by CarStore.flow.collectAsState()
+    val scope = rememberCoroutineScope()
+    var checking by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    SectionCard {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Label(stringResource(R.string.car_now))
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(if (car.battery >= 0) "${car.battery} %" else "– %", color = C.Text, fontSize = 30.sp, fontWeight = FontWeight.Medium)
+                    if (car.range >= 0) Text("  ${car.range} km", color = C.Muted, fontSize = 16.sp, modifier = Modifier.padding(bottom = 4.dp))
+                }
+                Hint(
+                    if (car.at > 0) stringResource(R.string.checked_at, fmtTime(car.at)) else stringResource(R.string.not_checked)
+                )
+            }
+            if (canCheck) {
+                OutlineButton(if (checking) stringResource(R.string.checking) else stringResource(R.string.check_now)) {
+                    if (checking) return@OutlineButton
+                    checking = true; error = null
+                    scope.launch {
+                        val r = withContext(Dispatchers.Default) { VwAutomator.peek(ctx) }
+                        CarStore.update(r.battery, r.range, r.outside, r.place)
+                        bringBack(ctx)
+                        if (!r.ok) error = r.reason
+                        Weather.refresh()
+                        checking = false
+                    }
+                }
+            }
+        }
+        error?.let { Hint(it, Modifier.padding(top = 6.dp), C.Red) }
+    }
+}
+
+@Composable
+private fun ForecastCard(start: Long, end: Long, mins: Int) {
+    val s by SettingsStore.flow.collectAsState()
+    val car by CarStore.flow.collectAsState()
+    val w by Weather.flow.collectAsState()
+    StatsStore.flow.collectAsState()   // recompose when the model changes
+    val model = StatsStore.model
+    val hasWeather = s.weatherEnabled && w.valid && w.average(start, end) != null
+    val outside = Weather.outsideFor(start, end)
+    val forecast = model.forecast(mins / 60.0, s.targetTemp, outside)
+
+    SectionCard {
+        Label(stringResource(R.string.battery_forecast))
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text("≈ ${forecast.roundToInt()} %", color = C.Text, fontSize = 30.sp, fontWeight = FontWeight.Medium)
+            if (car.battery >= 0) {
+                val left = car.battery - forecast
+                Text("  " + stringResource(R.string.at_end, left.roundToInt().coerceAtLeast(0)),
+                    color = if (s.batteryGuardEnabled && left < s.batteryLimit) C.Red else C.Muted,
+                    fontSize = 16.sp, modifier = Modifier.padding(bottom = 4.dp))
+            }
+        }
+        Hint(
+            if (model.sessions == 0) stringResource(R.string.estimate_default)
+            else stringResource(R.string.estimate_fitted, model.sessions)
+        )
+        // Warn up front if the battery guard will stop the climate before the end time.
+        if (car.battery >= 0 && s.batteryGuardEnabled && car.battery - forecast < s.batteryLimit) {
+            val perHour = model.perHour(s.targetTemp, outside)
+            val stopAt = start + ((car.battery - s.batteryLimit).coerceAtLeast(0) / perHour * 3_600_000).toLong()
+            Hint(stringResource(R.string.guard_will_stop, fmtTime(stopAt), s.batteryLimit), Modifier.padding(top = 6.dp), C.Red)
+        }
+        Divider()
+        if (hasWeather) {
+            val night = w.min(start, end)
+            Text(
+                stringResource(R.string.weather_line, w.current?.roundToInt()?.toString() ?: "–",
+                    outside.roundToInt(), night?.roundToInt()?.toString() ?: "–", w.place),
+                color = C.Text, fontSize = 14.sp,
+            )
+            Hint(stringResource(R.string.weather_attribution), Modifier.padding(top = 2.dp))
+        } else {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Label(stringResource(R.string.outside_approx))
+                    Hint(
+                        when {
+                            car.outside != null -> stringResource(R.string.outside_from_vw)
+                            !s.weatherEnabled -> stringResource(R.string.weather_off)
+                            else -> stringResource(R.string.weather_missing)
+                        }
+                    )
+                }
+                val vw = car.outside
+                if (vw != null) {
+                    Text("${vw.roundToInt()}°", color = C.Text, fontSize = 20.sp)
+                } else {
+                    Stepper(s.outsideTemp.roundToInt().toString() + "°",
+                        onMinus = { SettingsStore.update { it.copy(outsideTemp = it.outsideTemp - 1) } },
+                        onPlus = { SettingsStore.update { it.copy(outsideTemp = it.outsideTemp + 1) } })
+                }
+            }
+        }
     }
 }

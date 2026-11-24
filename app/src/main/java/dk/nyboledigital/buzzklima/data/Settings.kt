@@ -28,6 +28,8 @@ data class Settings(
     val autoDimAtNight: Boolean = true,
     val syncTemperature: Boolean = true,
     val outsideTemp: Double = 5.0,
+    val weatherEnabled: Boolean = true,
+    val weatherPlace: String = "",       // blank = use the town shown in the VW app
     val labelsStart: String = DEFAULT_START,
     val labelsStop: String = DEFAULT_STOP,
     val labelsEntry: String = DEFAULT_ENTRY,
@@ -115,6 +117,8 @@ object SettingsStore {
                 autoDimAtNight = prefs.getBoolean("autoDimAtNight", d.autoDimAtNight),
                 syncTemperature = prefs.getBoolean("syncTemperature", d.syncTemperature),
                 outsideTemp = prefs.getFloat("outsideTemp", d.outsideTemp.toFloat()).toDouble(),
+                weatherEnabled = prefs.getBoolean("weatherEnabled", d.weatherEnabled),
+                weatherPlace = prefs.getString("weatherPlace", d.weatherPlace) ?: "",
                 labelsStart = prefs.getString("labelsStart", d.labelsStart) ?: d.labelsStart,
                 labelsStop = prefs.getString("labelsStop", d.labelsStop) ?: d.labelsStop,
                 labelsEntry = (prefs.getString("labelsEntry", d.labelsEntry) ?: d.labelsEntry)
@@ -147,6 +151,8 @@ object SettingsStore {
             .putBoolean("autoDimAtNight", s.autoDimAtNight)
             .putBoolean("syncTemperature", s.syncTemperature)
             .putFloat("outsideTemp", s.outsideTemp.toFloat())
+            .putBoolean("weatherEnabled", s.weatherEnabled)
+            .putString("weatherPlace", s.weatherPlace)
             .putString("labelsStart", s.labelsStart)
             .putString("labelsStop", s.labelsStop)
             .putString("labelsEntry", s.labelsEntry)

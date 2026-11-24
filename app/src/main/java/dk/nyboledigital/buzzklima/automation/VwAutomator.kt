@@ -20,17 +20,19 @@ data class AutomationResult(
     val battery: Int = -1,
     val range: Int = -1,
     val outside: Double? = null,
+    val place: String? = null,
     val tempSetTo: Double? = null,
 )
 
 private enum class ClimateState { RUNNING, OFF, UNKNOWN }
 
 /** What we could read from the VW app's screens. */
-private class Info(var battery: Int = -1, var range: Int = -1, var outside: Double? = null) {
+private class Info(var battery: Int = -1, var range: Int = -1, var outside: Double? = null, var place: String? = null) {
     fun merge(o: Info) {
         if (o.battery >= 0) battery = o.battery
         if (o.range >= 0) range = o.range
         if (o.outside != null) outside = o.outside
+        if (!o.place.isNullOrBlank()) place = o.place
     }
 }
 
@@ -107,7 +109,8 @@ object VwAutomator {
 
             info.merge(readInfo(svc))
             RunLog.add("Climate confirmed running")
-            AutomationResult(true, battery = info.battery, range = info.range, outside = info.outside, tempSetTo = tempSet)
+            AutomationResult(true, battery = info.battery, range = info.range, outside = info.outside,
+                place = info.place, tempSetTo = tempSet)
         } catch (e: Exception) {
             fail("Error: ${e.message}", info)
         } finally {
@@ -133,7 +136,7 @@ object VwAutomator {
             val t = currentTemp(svc)?.value
             RunLog.add("Test OK: climate is $state · temp $t° · battery ${info.battery}% · ${info.range} km · outside ${info.outside}°")
             AutomationResult(true, reason = state.name, battery = info.battery, range = info.range,
-                outside = info.outside, tempSetTo = t)
+                outside = info.outside, place = info.place, tempSetTo = t)
         } finally { svc.disarm() }
     }
 
@@ -141,7 +144,7 @@ object VwAutomator {
 
     private fun fail(reason: String, info: Info = Info()): AutomationResult {
         RunLog.add("FAILED: $reason")
-        return AutomationResult(false, reason, info.battery, info.range, info.outside)
+        return AutomationResult(false, reason, info.battery, info.range, info.outside, info.place)
     }
 
     private suspend fun <T> waitFor(ms: Long, step: Long = 500, f: () -> T?): T? {
@@ -263,7 +266,13 @@ object VwAutomator {
                 if (info.range < 0 && t == "km" && i > 0 && numberRegex.matches(texts[i - 1])) info.range = texts[i - 1].toInt()
             }
             if (info.outside == null && t.contains(':')) {
-                outsideRegex.find(t)?.let { info.outside = it.groupValues[1].replace(',', '.').toDoubleOrNull() }
+                outsideRegex.find(t)?.let { m ->
+                    info.outside = m.groupValues[1].replace(',', '.').toDoubleOrNull()
+                    // "ringsted: 0°c" → town "Ringsted" (used for the weather forecast)
+                    info.place = t.substringBefore(':').trim()
+                        .split(' ').joinToString(" ") { w -> w.replaceFirstChar { c -> c.titlecase() } }
+                        .takeIf { it.length in 2..40 && it.none { c -> c.isDigit() } }
+                }
             }
         }
         return info

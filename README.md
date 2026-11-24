@@ -22,6 +22,8 @@ Android 11+. English and Danish (follows the phone's language).
 | Exact timers (fire in deep sleep) | `camper/Schedule.kt` |
 | Loud alarm on the alarm stream | `camper/WakeAlarm.kt` |
 | Settings / session / statistics + forecast model | `data/` |
+| Car status (battery, range, town) from the VW app | `data/CarStatus.kt` |
+| Weather forecast (Open-Meteo) | `data/Weather.kt` |
 | Screens | `ui/` (Home, Settings, Statistics, Night screen, Alarm) |
 
 Each restart: open VW app → find climate → press **Stop** → wait until the VW app
@@ -30,7 +32,9 @@ app shows it running. Nothing counts as done until the VW app's own screen confi
 
 ## Safety
 
-- **No internet permission at all.** The app can't send data anywhere. No VW login is stored.
+- **Almost no internet.** The only network use is the weather forecast from Open-Meteo.com (free for
+  non-commercial use, CC BY 4.0 – credited in the app). Only the car's town name is sent. Can be turned off
+  under Settings → Weather. No VW login, no own server, no tracking.
 - The accessibility service is narrowed to the VW app, only acts while a restart it
   started itself is running (max 4 min), and refuses clicks outside the VW app.
 - **Never-press list**: buttons containing words like *charging / opladning / lock / lås /

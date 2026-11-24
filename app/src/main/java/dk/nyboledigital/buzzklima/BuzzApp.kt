@@ -3,7 +3,9 @@ package dk.nyboledigital.buzzklima
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import dk.nyboledigital.buzzklima.data.CarStore
 import dk.nyboledigital.buzzklima.data.RunLog
+import dk.nyboledigital.buzzklima.data.Weather
 import dk.nyboledigital.buzzklima.data.SessionStore
 import dk.nyboledigital.buzzklima.data.SettingsStore
 import dk.nyboledigital.buzzklima.data.StatsStore
@@ -20,6 +22,8 @@ class BuzzApp : Application() {
         SettingsStore.init(this)
         SessionStore.init(this)
         StatsStore.init(this)
+        CarStore.init(this)
+        Weather.init(this)
         RunLog.init(this)
 
         val nm = getSystemService(NotificationManager::class.java)

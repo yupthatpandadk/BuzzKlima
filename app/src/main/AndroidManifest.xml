@@ -3,9 +3,11 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!--
-      SAFETY: this app deliberately has NO android.permission.INTERNET.
-      It cannot send anything anywhere. No VW login, no server, no tracking.
+      PRIVACY: internet is used for ONE thing only: the weather forecast from
+      open-meteo.com (data/Weather.kt). The only data sent is the car's town name.
+      Can be switched off in Settings. No VW login, no own server, no tracking.
     -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />

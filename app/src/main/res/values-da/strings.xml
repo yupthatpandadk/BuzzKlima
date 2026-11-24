@@ -94,7 +94,7 @@
     <string name="labels_never">Tryk aldrig på knapper, der indeholder</string>
     <string name="reset_defaults">Nulstil til standard</string>
     <string name="sec_about">Om</string>
-    <string name="about_text">Uofficielt hobbyprojekt, ikke fra Volkswagen. Appen har slet ingen internetadgang: intet login, ingen server, ingen sporing – alt bliver på din telefon. Den virker ved at trykke på knapper i Volkswagen-appen for dig og tjekker VW-appens skærm efter hvert tryk, så den ved, at klimaet faktisk kører.</string>
+    <string name="about_text">Uofficielt hobbyprojekt, ikke fra Volkswagen. Intet VW-login, ingen egen server, ingen sporing. Appens eneste brug af internet er vejrudsigten: bilens bynavn sendes til Open-Meteo.com (kan slås fra under Vejr). Alt andet bliver på din telefon. Den virker ved at trykke på knapper i Volkswagen-appen for dig og tjekker VW-appens skærm efter hvert tryk, så den ved, at klimaet faktisk kører.</string>
 
     <string name="setup_title">Gør klar</string>
     <string name="setup_sub">Hvert punkt er vigtigt for sikkerheden. Camper mode kan ikke startes, før alle er flueben.</string>
@@ -116,7 +116,7 @@
     <string name="clear">Ryd</string>
     <string name="pick_vw">Vælg Volkswagen-appen</string>
     <string name="disclosure_title">Hjælpefunktion</string>
-    <string name="disclosure_text">Buzz Klima bruger Androids hjælpefunktion (tilgængelighedstjeneste) til at trykke på klimaets Start/Stop-knapper i Volkswagen-appen for dig og til at læse VW-appens skærm, så den kan bekræfte, at klimaet startede, og vise batteri og rækkevidde.\n\nDet sker kun inde i Volkswagen-appen og kun mens en genstart, appen selv har sat i gang, kører. Den læser ikke andre apps, indsamler eller deler ingen data, og appen har ingen internetadgang.\n\nPå næste skærm: find \"Buzz Klima\" under installerede apps og slå den til.</string>
+    <string name="disclosure_text">Buzz Klima bruger Androids hjælpefunktion (tilgængelighedstjeneste) til at trykke på klimaets Start/Stop-knapper i Volkswagen-appen for dig og til at læse VW-appens skærm, så den kan bekræfte, at klimaet startede, og vise batteri og rækkevidde.\n\nDet sker kun inde i Volkswagen-appen og kun mens en genstart, appen selv har sat i gang, kører. Den læser ikke andre apps og indsamler eller deler intet fra VW-appen.\n\nPå næste skærm: find \"Buzz Klima\" under installerede apps og slå den til.</string>
     <string name="disclosure_ok">Fortsæt</string>
     <string name="test_sub">Test: åbner VW-appen og åbner klimapanelet og tjekker, at alt kan findes. Starter og stopper ikke klimaet.</string>
     <string name="test_button">Test forbindelsen</string>
@@ -162,5 +162,24 @@
     <string name="err_unknown">ukendt fejl</string>
 
     <string name="accessibility_label">Buzz Klima</string>
-    <string name="accessibility_description">Trykker på klimaets Start/Stop-knapper i Volkswagen-appen for dig og læser VW-appens skærm for at bekræfte, at det virkede. Handler kun inde i Volkswagen-appen og kun under en genstart. Indsamler intet; appen har ingen internetadgang.</string>
+    <string name="accessibility_description">Trykker på klimaets Start/Stop-knapper i Volkswagen-appen for dig og læser VW-appens skærm for at bekræfte, at det virkede. Handler kun inde i Volkswagen-appen og kun under en genstart. Indsamler intet fra VW-appen.</string>
+    <string name="car_now">Bilen lige nu</string>
+    <string name="checked_at">tjekket %1$s</string>
+    <string name="not_checked">ikke tjekket endnu</string>
+    <string name="check_now">Tjek nu</string>
+    <string name="checking">Tjekker…</string>
+    <string name="at_end">≈ %1$d %% tilbage ved slut</string>
+    <string name="guard_will_stop">Batterivagten stopper klimaet omkring kl. %1$s (ved %2$d %%). Lad først, eller vælg et tidligere sluttidspunkt.</string>
+    <string name="weather_line">Ude nu %1$s° · nat gns. %2$d° · laveste %3$s° · %4$s</string>
+    <string name="weather_attribution">Vejrdata fra Open-Meteo.com</string>
+    <string name="weather_off">Vejrudsigt er slået fra – indstil selv</string>
+    <string name="weather_missing">Ingen vejrudsigt endnu – tjek bilen én gang, eller skriv din by i Indstillinger</string>
+    <string name="outside_from_vw">Fra VW-appen</string>
+    <string name="sec_weather">Vejr</string>
+    <string name="weather_toggle">Brug vejrudsigt</string>
+    <string name="weather_toggle_sub">Henter nattens udetemperatur for bilens by, så batteriprognosen bliver bedre. Kun bynavnet sendes til Open-Meteo.com – intet andet.</string>
+    <string name="weather_place">By</string>
+    <string name="weather_place_auto">automatisk fra VW-appen</string>
+    <string name="weather_status">Vejrudsigt for %1$s · opdateret %2$s</string>
+    <string name="weather_place_hint">Lad feltet være tomt for at bruge byen, VW-appen viser (fx \"Ringsted: 0°C\").</string>
 </resources>
