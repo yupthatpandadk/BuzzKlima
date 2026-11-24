@@ -12,8 +12,25 @@ android {
         applicationId = "dk.nyboledigital.buzzklima"
         minSdk = 30          // Android 11+
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        // Every GitHub build gets a higher number, so Android accepts it as an update.
+        val run = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0
+        versionCode = 100 + run
+        versionName = "1.0.$run"
+    }
+
+    // Permanent release key. In GitHub Actions it comes from the repo secrets
+    // BUZZ_KEYSTORE_BASE64 + BUZZ_KEYSTORE_PASSWORD (see .github/workflows/build-apk.yml).
+    // The key file itself is NEVER committed.
+    val ksFile = System.getenv("BUZZ_KEYSTORE_FILE")?.let { file(it) }?.takeIf { it.exists() }
+    signingConfigs {
+        if (ksFile != null) {
+            create("release") {
+                storeFile = ksFile
+                storePassword = System.getenv("BUZZ_KEYSTORE_PASSWORD")?.trim()
+                keyAlias = "buzzklima"
+                keyPassword = System.getenv("BUZZ_KEYSTORE_PASSWORD")?.trim()
+            }
+        }
     }
 
     buildTypes {
@@ -21,6 +38,8 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Without the release key (e.g. a local build) fall back to the debug key.
+            signingConfig = if (ksFile != null) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
     }
     compileOptions {

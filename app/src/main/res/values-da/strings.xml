@@ -16,9 +16,9 @@
     <string name="end">Slut</string>
     <string name="now">Nu</string>
     <string name="later">Senere</string>
-    <string name="start_at">Start klima kl.</string>
+    <string name="start_at">Start klima</string>
     <string name="climate_now">Klima tændes nu</string>
-    <string name="climate_from">Klima tændes kl. %1$s</string>
+    <string name="climate_from">Klima tændes %1$s</string>
     <string name="duration">%1$d t %2$d min</string>
     <string name="battery_forecast">Batteriprognose</string>
     <string name="estimate_default">standardskøn</string>
@@ -183,4 +183,10 @@
     <string name="weather_place_auto">automatisk fra VW-appen</string>
     <string name="weather_status">Vejrudsigt for %1$s · opdateret %2$s</string>
     <string name="weather_place_hint">Lad feltet være tomt for at bruge byen, VW-appen viser (fx \"Ringsted: 0°C\").</string>
+    <string name="today_at">i dag %1$s</string>
+    <string name="tomorrow_at">i morgen %1$s</string>
+    <string name="next">Næste</string>
+    <string name="ok">OK</string>
+    <string name="pick_time">Vælg klokkeslæt</string>
+    <string name="long_session">Over 16 timer – tjek at datoen er rigtig.</string>
 </resources>

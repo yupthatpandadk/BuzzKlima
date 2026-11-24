@@ -27,10 +27,23 @@ object Schedule {
         return c.timeInMillis
     }
 
-    fun plannedStart(s: Settings, now: Long = System.currentTimeMillis()) =
-        if (s.startLater) nextTime(s.laterHour, s.laterMinute, now) else now
+    /**
+     * A chosen date + clock time. If no date was chosen, or the chosen moment is already
+     * past [after], it falls back to the next time the clock shows that time.
+     */
+    fun resolve(epochDay: Long, hour: Int, minute: Int, after: Long): Long {
+        if (epochDay >= 0) {
+            val t = java.time.LocalDate.ofEpochDay(epochDay).atTime(hour, minute)
+                .atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+            if (t > after) return t
+        }
+        return nextTime(hour, minute, after)
+    }
 
-    fun plannedEnd(s: Settings, start: Long) = nextTime(s.endHour, s.endMinute, start)
+    fun plannedStart(s: Settings, now: Long = System.currentTimeMillis()) =
+        if (s.startLater) resolve(s.laterDate, s.laterHour, s.laterMinute, now) else now
+
+    fun plannedEnd(s: Settings, start: Long) = resolve(s.endDate, s.endHour, s.endMinute, start)
 
     /** Night temperature: lower from 01:00 until one hour before the end time. */
     fun targetAt(s: Settings, time: Long, endAt: Long): Double {

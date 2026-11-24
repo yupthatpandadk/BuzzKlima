@@ -18,9 +18,9 @@
     <string name="end">End</string>
     <string name="now">Now</string>
     <string name="later">Later</string>
-    <string name="start_at">Start climate at</string>
+    <string name="start_at">Start climate</string>
     <string name="climate_now">Climate starts now</string>
-    <string name="climate_from">Climate starts at %1$s</string>
+    <string name="climate_from">Climate starts %1$s</string>
     <string name="duration">%1$d h %2$d min</string>
     <string name="battery_forecast">Battery forecast</string>
     <string name="estimate_default">default estimate</string>
@@ -191,4 +191,10 @@
     <string name="weather_place_auto">automatic from the VW app</string>
     <string name="weather_status">Forecast for %1$s · updated %2$s</string>
     <string name="weather_place_hint">Leave empty to use the town the VW app shows (e.g. \"Ringsted: 0°C\").</string>
+    <string name="today_at">today %1$s</string>
+    <string name="tomorrow_at">tomorrow %1$s</string>
+    <string name="next">Next</string>
+    <string name="ok">OK</string>
+    <string name="pick_time">Choose time</string>
+    <string name="long_session">Over 16 hours – check that the date is right.</string>
 </resources>

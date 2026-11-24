@@ -25,11 +25,22 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Build debug APK
+      - name: Build signed APK
+        env:
+          BUZZ_KEYSTORE_BASE64: ${{ secrets.BUZZ_KEYSTORE_BASE64 }}
+          BUZZ_KEYSTORE_PASSWORD: ${{ secrets.BUZZ_KEYSTORE_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
-          cp app/build/outputs/apk/debug/app-debug.apk BuzzKlima.apk
+          if [ -n "$BUZZ_KEYSTORE_BASE64" ]; then
+            echo "$BUZZ_KEYSTORE_BASE64" | tr -d " \r\n\t" | base64 -d > "$RUNNER_TEMP/release.jks"
+            export BUZZ_KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
+            echo "Signing with the permanent release key"
+          else
+            echo "::warning::No release key secret set - APK is signed with a temporary key"
+          fi
+          ./gradlew assembleRelease --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk BuzzKlima.apk
+          rm -f "$RUNNER_TEMP/release.jks"
 
       # Puts the newest APK on the repo's Releases page so it can be downloaded on a phone.
       - name: Publish "Latest build" release
@@ -40,6 +51,6 @@ jobs:
           prerelease: true
           make_latest: false
           body: |
-            Test build from commit ${{ github.sha }}.
+            Build ${{ github.run_number }} from commit ${{ github.sha }}.
             Install on Android 11+: download BuzzKlima.apk and allow installing from your browser.
           files: BuzzKlima.apk

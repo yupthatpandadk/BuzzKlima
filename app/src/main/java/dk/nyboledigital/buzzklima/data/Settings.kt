@@ -16,6 +16,8 @@ data class Settings(
     val laterMinute: Int = 30,
     val endHour: Int = 7,
     val endMinute: Int = 0,
+    val laterDate: Long = -1,   // chosen day (LocalDate.toEpochDay), -1 = next time it is that clock time
+    val endDate: Long = -1,
     val intervalMin: Int = 28,
     val nightTempEnabled: Boolean = true,
     val nightDrop: Int = 1,               // 1, 2 or 3 degrees
@@ -106,6 +108,8 @@ object SettingsStore {
                 laterMinute = prefs.getInt("laterMinute", d.laterMinute),
                 endHour = prefs.getInt("endHour", d.endHour),
                 endMinute = prefs.getInt("endMinute", d.endMinute),
+                laterDate = prefs.getLong("laterDate", -1),
+                endDate = prefs.getLong("endDate", -1),
                 intervalMin = prefs.getInt("intervalMin", d.intervalMin),
                 nightTempEnabled = prefs.getBoolean("nightTempEnabled", d.nightTempEnabled),
                 nightDrop = prefs.getInt("nightDrop", d.nightDrop),
@@ -141,6 +145,8 @@ object SettingsStore {
             .putInt("laterMinute", s.laterMinute)
             .putInt("endHour", s.endHour)
             .putInt("endMinute", s.endMinute)
+            .putLong("laterDate", s.laterDate)
+            .putLong("endDate", s.endDate)
             .putInt("intervalMin", s.intervalMin)
             .putBoolean("nightTempEnabled", s.nightTempEnabled)
             .putInt("nightDrop", s.nightDrop)

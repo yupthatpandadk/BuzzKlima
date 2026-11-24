@@ -106,44 +106,41 @@ fun HomeScreen(tick: Int) {
                     Modifier.align(Alignment.CenterHorizontally))
             }
 
-            // Start / end
+            // Start / end — exact date and time
             val start = Schedule.plannedStart(s, now)
             val end = Schedule.plannedEnd(s, start)
             val mins = ((end - start) / 60_000L).toInt()
             SectionCard {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Column(Modifier.weight(1f)) {
-                        Label(stringResource(R.string.start))
-                        Spacer(Modifier.height(8.dp))
-                        Segmented(
-                            listOf(stringResource(R.string.now), stringResource(R.string.later)),
-                            if (s.startLater) 1 else 0,
-                        ) { i -> SettingsStore.update { it.copy(startLater = i == 1) } }
-                    }
-                    Spacer(Modifier.padding(8.dp))
-                    Column {
-                        Label(stringResource(R.string.end))
-                        Spacer(Modifier.height(4.dp))
-                        Stepper(hm(s.endHour, s.endMinute),
-                            onMinus = { SettingsStore.update { shiftEnd(it, -15) } },
-                            onPlus = { SettingsStore.update { shiftEnd(it, 15) } })
-                    }
-                }
+                Label(stringResource(R.string.start))
+                Spacer(Modifier.height(8.dp))
+                Segmented(
+                    listOf(stringResource(R.string.now), stringResource(R.string.later)),
+                    if (s.startLater) 1 else 0,
+                ) { i -> SettingsStore.update { it.copy(startLater = i == 1) } }
                 if (s.startLater) {
                     Spacer(Modifier.height(12.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Label(stringResource(R.string.start_at))
                         Spacer(Modifier.weight(1f))
-                        Stepper(hm(s.laterHour, s.laterMinute),
-                            onMinus = { SettingsStore.update { shiftLater(it, -15) } },
-                            onPlus = { SettingsStore.update { shiftLater(it, 15) } })
+                        DateTimeField(start) { day, h, m ->
+                            SettingsStore.update { it.copy(laterDate = day, laterHour = h, laterMinute = m) }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Label(stringResource(R.string.end))
+                    Spacer(Modifier.weight(1f))
+                    DateTimeField(end) { day, h, m ->
+                        SettingsStore.update { it.copy(endDate = day, endHour = h, endMinute = m) }
                     }
                 }
                 Spacer(Modifier.height(10.dp))
                 Hint(
-                    (if (s.startLater) stringResource(R.string.climate_from, fmtTime(start)) else stringResource(R.string.climate_now)) +
+                    (if (s.startLater) stringResource(R.string.climate_from, whenText(start)) else stringResource(R.string.climate_now)) +
                         " · " + stringResource(R.string.duration, mins / 60, mins % 60)
                 )
+                if (mins > 16 * 60) Hint(stringResource(R.string.long_session), Modifier.padding(top = 4.dp), C.Accent)
             }
 
             // Battery forecast (outside temperature from the weather forecast when available)
@@ -180,16 +177,6 @@ fun HomeScreen(tick: Int) {
             containerColor = C.Card,
         )
     }
-}
-
-private fun shiftEnd(s: Settings, d: Int): Settings {
-    val t = ((s.endHour * 60 + s.endMinute + d) % 1440 + 1440) % 1440
-    return s.copy(endHour = t / 60, endMinute = t % 60)
-}
-
-private fun shiftLater(s: Settings, d: Int): Settings {
-    val t = ((s.laterHour * 60 + s.laterMinute + d) % 1440 + 1440) % 1440
-    return s.copy(laterHour = t / 60, laterMinute = t % 60)
 }
 
 @Composable
