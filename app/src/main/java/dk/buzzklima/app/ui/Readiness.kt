@@ -8,6 +8,9 @@ import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.core.app.NotificationManagerCompat
 import dk.buzzklima.app.automation.VwAccessibilityService
 
@@ -88,4 +91,39 @@ object Readiness {
         if (Build.VERSION.SDK_INT >= 34)
             Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:${ctx.packageName}"))
         else notificationSettings(ctx)
+}
+
+
+/** All setup checks at one moment. */
+data class ReadyState(
+    val vw: Boolean, val a11y: Boolean, val notif: Boolean, val fullScreen: Boolean, val battery: Boolean,
+) {
+    val all: Boolean get() = vw && a11y && notif && fullScreen && battery
+    val missing: Int get() = listOf(vw, a11y, notif, fullScreen, battery).count { !it }
+
+    companion object {
+        fun now(ctx: Context, pkg: String) = ReadyState(
+            Readiness.isInstalled(ctx, pkg), Readiness.accessibilityOn(ctx), Readiness.notificationsOn(ctx),
+            Readiness.fullScreenAlarmOk(ctx), Readiness.batteryUnrestricted(ctx),
+        )
+    }
+}
+
+/**
+ * Live setup state: updates the moment the accessibility service connects, and re-checks
+ * every second while something is missing (permissions changed in system settings
+ * don't notify the app). Once everything is ready it only checks every 5 seconds.
+ */
+@androidx.compose.runtime.Composable
+fun rememberReady(pkg: String): ReadyState {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val connected by VwAccessibilityService.connected.collectAsState()
+    var st by androidx.compose.runtime.remember(pkg) { androidx.compose.runtime.mutableStateOf(ReadyState.now(ctx, pkg)) }
+    androidx.compose.runtime.LaunchedEffect(pkg, connected) {
+        while (true) {
+            st = ReadyState.now(ctx, pkg)
+            kotlinx.coroutines.delay(if (st.all) 5_000 else 1_000)
+        }
+    }
+    return st
 }

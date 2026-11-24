@@ -67,11 +67,12 @@ fun SetupChecklist(tick: Int, showTest: Boolean = true) {
         if (!granted) ctx.startActivity(Readiness.notificationSettings(ctx))
     }
 
-    val vwOk = Readiness.isInstalled(ctx, s.vwPackage)
-    val a11yOk = Readiness.accessibilityOn(ctx)
-    val notifOk = Readiness.notificationsOn(ctx)
-    val battOk = Readiness.batteryUnrestricted(ctx)
-    val fsOk = Readiness.fullScreenAlarmOk(ctx)
+    val ready = rememberReady(s.vwPackage)
+    val vwOk = ready.vw
+    val a11yOk = ready.a11y
+    val notifOk = ready.notif
+    val battOk = ready.battery
+    val fsOk = ready.fullScreen
 
     val vwLabel = if (vwOk) Readiness.launcherApps(ctx).firstOrNull { it.pkg == s.vwPackage }?.label ?: s.vwPackage
     else stringResource(R.string.setup_vw_missing)

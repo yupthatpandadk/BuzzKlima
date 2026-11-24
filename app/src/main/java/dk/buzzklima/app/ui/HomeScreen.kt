@@ -75,7 +75,8 @@ fun HomeScreen(tick: Int) {
     LaunchedEffect(s.weatherEnabled, s.weatherPlace, car.place) { Weather.refresh() }
     LaunchedEffect(Unit) { dk.buzzklima.app.data.Updates.check(ctx) }
 
-    val ready = remember(tick, s.vwPackage) { Readiness.allOk(ctx, s.vwPackage) }
+    val readyState = rememberReady(s.vwPackage)
+    val ready = readyState.all
     var confirmAnimal by remember { mutableStateOf(false) }
 
     val start = Schedule.plannedStart(s, now)
@@ -131,7 +132,7 @@ fun HomeScreen(tick: Int) {
                     stringResource(R.string.phone_not_charging, phone.percent.coerceAtLeast(0)),
                     Modifier.padding(bottom = 8.dp), if (phone.percent in 0..40) C.Red else C.Accent,
                 )
-                val missing = remember(tick, s.vwPackage) { Readiness.missing(ctx, s.vwPackage) }
+                val missing = readyState.missing
                 BigButton(
                     if (!ready) stringResource(R.string.setup_steps_left, missing) else stringResource(R.string.start_camper),
                     enabled = ready && okLength,
