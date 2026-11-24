@@ -258,4 +258,7 @@
     <string name="turn_on">Slå til</string>
     <string name="setup_progress">%1$d af %2$d klar</string>
     <string name="setup_steps_left">Gør klar først – %1$d trin mangler</string>
+    <string name="welcome_title">Velkommen til Buzz Klima</string>
+    <string name="welcome_sub">Fem hurtige trin, så kan appen holde klimaet kørende hele natten.</string>
+    <string name="welcome_footer">Uofficiel app, ikke fra Volkswagen. Intet forlader din telefon, ud over bynavnet til vejrudsigten.</string>
 </resources>

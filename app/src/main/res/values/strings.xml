@@ -266,4 +266,7 @@
     <string name="turn_on">Turn on</string>
     <string name="setup_progress">%1$d of %2$d ready</string>
     <string name="setup_steps_left">Finish setup first – %1$d left</string>
+    <string name="welcome_title">Welcome to Buzz Klima</string>
+    <string name="welcome_sub">Five quick steps, then the app can keep the climate running all night.</string>
+    <string name="welcome_footer">Unofficial app, not from Volkswagen. Nothing leaves your phone except the town name for the weather forecast.</string>
 </resources>

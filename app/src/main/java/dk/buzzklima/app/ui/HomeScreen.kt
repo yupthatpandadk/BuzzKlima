@@ -106,7 +106,7 @@ fun HomeScreen(tick: Int) {
             }
 
             UpdateBanner()
-            if (!ready) SetupChecklist(tick)
+            if (!readyState.setupDone) SetupChecklist(tick)
 
             if (st.active) {
                 ActivePanel(now)

@@ -53,11 +53,15 @@ object Readiness {
     fun isInstalled(ctx: Context, pkg: String) =
         pkg.isNotBlank() && ctx.packageManager.getLaunchIntentForPackage(pkg) != null
 
-    fun accessibilityOn(ctx: Context): Boolean {
+    /** Switched on in Android's accessibility settings (the service may still be connecting). */
+    fun accessibilityEnabled(ctx: Context): Boolean {
         val me = ComponentName(ctx, VwAccessibilityService::class.java).flattenToString()
         val enabled = Settings.Secure.getString(ctx.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: ""
-        return enabled.split(':').any { it.equals(me, true) } && VwAccessibilityService.instance != null
+        return enabled.split(':').any { it.equals(me, true) }
     }
+
+    /** Switched on AND connected — required before anything may be automated. */
+    fun accessibilityOn(ctx: Context): Boolean = accessibilityEnabled(ctx) && VwAccessibilityService.instance != null
 
     fun notificationsOn(ctx: Context) = NotificationManagerCompat.from(ctx).areNotificationsEnabled()
 
@@ -97,14 +101,18 @@ object Readiness {
 /** All setup checks at one moment. */
 data class ReadyState(
     val vw: Boolean, val a11y: Boolean, val notif: Boolean, val fullScreen: Boolean, val battery: Boolean,
+    val a11yEnabled: Boolean = a11y,
 ) {
+    /** Setup finished as far as the user is concerned (used by the setup gate, no flash on app start). */
+    val setupDone: Boolean get() = vw && a11yEnabled && notif && fullScreen && battery
+
     val all: Boolean get() = vw && a11y && notif && fullScreen && battery
     val missing: Int get() = listOf(vw, a11y, notif, fullScreen, battery).count { !it }
 
     companion object {
         fun now(ctx: Context, pkg: String) = ReadyState(
             Readiness.isInstalled(ctx, pkg), Readiness.accessibilityOn(ctx), Readiness.notificationsOn(ctx),
-            Readiness.fullScreenAlarmOk(ctx), Readiness.batteryUnrestricted(ctx),
+            Readiness.fullScreenAlarmOk(ctx), Readiness.batteryUnrestricted(ctx), Readiness.accessibilityEnabled(ctx),
         )
     }
 }

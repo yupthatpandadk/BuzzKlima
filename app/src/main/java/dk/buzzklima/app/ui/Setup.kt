@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -244,4 +245,28 @@ fun VwPicker(ctx: Context, onClose: () -> Unit) {
         confirmButton = { TextButton(onClose) { Text(stringResource(R.string.cancel)) } },
         containerColor = C.Card,
     )
+}
+
+
+/**
+ * First screen until setup is finished: nothing else in the app is reachable before every
+ * safety step is done. Opens the normal app by itself when the last step gets its tick.
+ */
+@Composable
+fun SetupGate(tick: Int) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp),
+    ) {
+        Spacer(Modifier.height(36.dp))
+        Text("☾", fontSize = 40.sp, color = C.Accent)
+        Spacer(Modifier.height(10.dp))
+        Text(stringResource(R.string.welcome_title), style = dk.buzzklima.app.ui.theme.T.title)
+        Spacer(Modifier.height(6.dp))
+        Text(stringResource(R.string.welcome_sub), style = dk.buzzklima.app.ui.theme.T.body.copy(color = C.Muted))
+        Spacer(Modifier.height(22.dp))
+        SetupChecklist(tick)
+        Spacer(Modifier.height(16.dp))
+        Hint(stringResource(R.string.welcome_footer), Modifier.padding(horizontal = 6.dp))
+        Spacer(Modifier.height(28.dp))
+    }
 }

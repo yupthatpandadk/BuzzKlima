@@ -17,6 +17,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -48,6 +49,15 @@ class MainActivity : ComponentActivity() {
             BuzzTheme {
                 var tab by rememberSaveable { mutableIntStateOf(0) }
                 val tick = resumeTick.intValue
+                val settings by dk.buzzklima.app.data.SettingsStore.flow.collectAsState()
+                val session by dk.buzzklima.app.data.SessionStore.flow.collectAsState()
+                val ready = rememberReady(settings.vwPackage)
+                // Setup gate: until every step is done, only the setup screen is shown
+                // (never while a session is running, so it can always be seen and stopped).
+                if (!ready.setupDone && !session.active) {
+                    Scaffold(containerColor = C.Bg) { pad -> Box(Modifier.fillMaxSize().padding(pad)) { SetupGate(tick) } }
+                    return@BuzzTheme
+                }
                 Scaffold(
                     containerColor = C.Bg,
                     bottomBar = {
