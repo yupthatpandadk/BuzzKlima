@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "dk.nyboledigital.buzzklima"
+    namespace = "dk.buzzklima.app"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "dk.nyboledigital.buzzklima"
+        applicationId = "dk.buzzklima.app"
         minSdk = 30          // Android 11+
         targetSdk = 35
         // Every GitHub build gets a higher number, so Android accepts it as an update.

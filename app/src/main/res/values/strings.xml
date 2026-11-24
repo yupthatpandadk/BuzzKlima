@@ -244,4 +244,22 @@
     <string name="update_none">You have the newest version.</string>
     <string name="update_failed">Could not reach GitHub. Check the internet connection.</string>
     <string name="version_n">Version %1$s</string>
+    <string name="tile_label">Camper mode</string>
+    <string name="tile_off">Off</string>
+    <string name="tile_waiting">Starts %1$s</string>
+    <string name="tile_next">Next restart %1$s</string>
+    <string name="widget_label">Buzz Klima</string>
+    <string name="widget_desc">Camper status, the car\'s battery and a start button</string>
+    <string name="widget_next_end">Next restart %1$s, ends %2$s</string>
+    <string name="widget_ends">Ends %1$s</string>
+    <string name="presets_title">Presets</string>
+    <string name="preset_night">Night</string>
+    <string name="preset_cold">Cold night</string>
+    <string name="preset_dog">Dog in the car</string>
+    <string name="preset_save">Save</string>
+    <string name="preset_save_title">Save as preset</string>
+    <string name="preset_save_sub">Saves the temperature, night temperature, battery guard and animal mode as they are now.</string>
+    <string name="preset_name_hint">Name, e.g. Summer</string>
+    <string name="preset_delete_title">Delete %1$s?</string>
+    <string name="preset_delete">Delete</string>
 </resources>

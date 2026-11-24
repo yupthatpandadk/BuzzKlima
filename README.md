@@ -10,7 +10,7 @@ Android 11+. English and Danish (follows the phone's language).
 2. *File → Open* → choose this `BuzzKlima` folder. Let Gradle sync (it downloads the
    Android SDK pieces and libraries the first time).
 3. Plug in your phone (USB debugging on) → press ▶ Run.
-4. For a release APK to put on nyboledigital.dk: *Build → Generate Signed App Bundle / APK → APK*.
+4. For a release APK: *Build → Generate Signed App Bundle / APK → APK*.
    Keep the keystore safe — every update must be signed with the same key.
 
 ## How it works
