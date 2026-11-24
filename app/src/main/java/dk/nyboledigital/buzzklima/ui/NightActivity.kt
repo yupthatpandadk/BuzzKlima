@@ -167,6 +167,8 @@ private fun NightScreen() {
                 }
                 Spacer(Modifier.height(24.dp))
                 Text(stringResource(R.string.night_hint), color = Color(0xFF4A535C), fontSize = 12.sp)
+                Text(stringResource(R.string.night_no_power_button), color = Color(0xFF4A535C), fontSize = 12.sp,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
             } else {
                 TextButton({
                     ctx.startActivity(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))

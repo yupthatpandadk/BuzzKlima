@@ -5,6 +5,7 @@ import android.content.Intent
 import android.graphics.Rect
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
+import dk.nyboledigital.buzzklima.R
 import dk.nyboledigital.buzzklima.data.RunLog
 import dk.nyboledigital.buzzklima.data.Settings
 import dk.nyboledigital.buzzklima.data.SettingsStore
@@ -62,12 +63,13 @@ object VwAutomator {
     private val outsideRegex = Regex("(-?\\d{1,2}(?:[.,]\\d)?)\\s?°\\s?c\\b")
 
     suspend fun restart(ctx: Context, target: Double?, onlyStart: Boolean = false): AutomationResult = mutex.withLock {
+        app = ctx.applicationContext
         val svc = VwAccessibilityService.instance
-            ?: return fail("Accessibility service is off")
+            ?: return fail(R.string.err_a11y_off)
         val s = SettingsStore.value
-        if (s.vwPackage.isBlank()) return fail("No Volkswagen app selected")
+        if (s.vwPackage.isBlank()) return fail(R.string.err_no_vw)
         val launch = ctx.packageManager.getLaunchIntentForPackage(s.vwPackage)
-            ?: return fail("Volkswagen app not installed")
+            ?: return fail(R.string.err_vw_missing)
 
         val info = Info()
         svc.arm(MAX_RUN_MS)
@@ -77,21 +79,21 @@ object VwAutomator {
             svc.startActivity(launch)
 
             waitFor(25_000) { svc.vwRoot() }
-                ?: return fail("Volkswagen app did not open (is the phone locked?)")
+                ?: return fail(R.string.err_vw_not_open)
             delay(1_500)   // let the home screen fill in
 
             var state = findClimateScreen(svc, s, info)
             info.merge(readInfo(svc))
-            if (state == ClimateState.UNKNOWN) return fail("Could not find the climate buttons", info)
+            if (state == ClimateState.UNKNOWN) return fail(R.string.err_no_buttons, info)
             RunLog.add("Climate is $state · battery ${info.battery}% · ${info.range} km · outside ${info.outside}°")
 
             if (state == ClimateState.RUNNING && !onlyStart) {
                 val stop = find(svc.vwRoot(), s.labelsStop.labels(), s.labelsNever.labels())
-                    ?: return fail("Stop button disappeared", info)
-                if (!svc.click(stop)) return fail("Could not press Stop", info)
+                    ?: return fail(R.string.err_stop_gone, info)
+                if (!svc.click(stop)) return fail(R.string.err_press_stop, info)
                 RunLog.add("Pressed Stop, waiting for confirmation")
                 state = waitState(svc, s, ClimateState.OFF, 75_000)
-                if (state != ClimateState.OFF) return fail("VW app never confirmed Stop", info)
+                if (state != ClimateState.OFF) return fail(R.string.err_stop_unconfirmed, info)
                 delay(2_500)
             }
 
@@ -100,11 +102,11 @@ object VwAutomator {
 
             if (state != ClimateState.RUNNING || !onlyStart) {
                 val start = waitFor(10_000) { find(svc.vwRoot(), s.labelsStart.labels(), s.labelsNever.labels()) }
-                    ?: return fail("Start button not found", info)
-                if (!svc.click(start)) return fail("Could not press Start", info)
+                    ?: return fail(R.string.err_start_missing, info)
+                if (!svc.click(start)) return fail(R.string.err_press_start, info)
                 RunLog.add("Pressed Start, waiting for confirmation")
                 val confirmed = waitState(svc, s, ClimateState.RUNNING, 100_000)
-                if (confirmed != ClimateState.RUNNING) return fail("VW app never confirmed Start", info)
+                if (confirmed != ClimateState.RUNNING) return fail(R.string.err_start_unconfirmed, info)
             }
 
             info.merge(readInfo(svc))
@@ -112,7 +114,7 @@ object VwAutomator {
             AutomationResult(true, battery = info.battery, range = info.range, outside = info.outside,
                 place = info.place, tempSetTo = tempSet)
         } catch (e: Exception) {
-            fail("Error: ${e.message}", info)
+            fail(R.string.err_generic, info, e.message ?: "?")
         } finally {
             svc.disarm()
         }
@@ -120,19 +122,20 @@ object VwAutomator {
 
     /** Read-only status check (used by "Test" in setup). Opens the climate sheet but presses no Start/Stop. */
     suspend fun peek(ctx: Context): AutomationResult = mutex.withLock {
-        val svc = VwAccessibilityService.instance ?: return fail("Accessibility service is off")
+        app = ctx.applicationContext
+        val svc = VwAccessibilityService.instance ?: return fail(R.string.err_a11y_off)
         val s = SettingsStore.value
-        val launch = ctx.packageManager.getLaunchIntentForPackage(s.vwPackage) ?: return fail("Volkswagen app not installed")
+        val launch = ctx.packageManager.getLaunchIntentForPackage(s.vwPackage) ?: return fail(R.string.err_vw_missing)
         val info = Info()
         svc.arm(60_000)
         try {
             launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             svc.startActivity(launch)
-            waitFor(25_000) { svc.vwRoot() } ?: return fail("Volkswagen app did not open")
+            waitFor(25_000) { svc.vwRoot() } ?: return fail(R.string.err_vw_not_open)
             delay(1_500)
             val state = findClimateScreen(svc, s, info)
             info.merge(readInfo(svc))
-            if (state == ClimateState.UNKNOWN) return fail("Could not find the climate buttons", info)
+            if (state == ClimateState.UNKNOWN) return fail(R.string.err_no_buttons, info)
             val t = currentTemp(svc)?.value
             RunLog.add("Test OK: climate is $state · temp $t° · battery ${info.battery}% · ${info.range} km · outside ${info.outside}°")
             AutomationResult(true, reason = state.name, battery = info.battery, range = info.range,
@@ -142,7 +145,11 @@ object VwAutomator {
 
     // ---------- helpers ----------
 
-    private fun fail(reason: String, info: Info = Info()): AutomationResult {
+    /** Application context, for translated error messages. */
+    private lateinit var app: Context
+
+    private fun fail(res: Int, info: Info = Info(), arg: String? = null): AutomationResult {
+        val reason = if (arg != null) app.getString(res, arg) else app.getString(res)
         RunLog.add("FAILED: $reason")
         return AutomationResult(false, reason, info.battery, info.range, info.outside, info.place)
     }

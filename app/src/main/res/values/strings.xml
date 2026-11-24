@@ -98,7 +98,7 @@
     <string name="labels_never">Never press buttons containing</string>
     <string name="reset_defaults">Reset to defaults</string>
     <string name="sec_about">About</string>
-    <string name="about_text">Unofficial hobby project, not from Volkswagen. No VW login, no own server, no tracking. The app\'s only internet use is the weather forecast: the car\'s town name is sent to Open-Meteo.com (can be turned off under Weather). Everything else stays on your phone. It works by pressing buttons in the Volkswagen app for you, and checks the VW app\'s screen after every press to confirm the climate is really running.</string>
+    <string name="about_text">Unofficial hobby project, not from Volkswagen. No VW login, no own server, no tracking. The app uses the internet for two things only: the weather forecast (the car\'s town name is sent to Open-Meteo.com, can be turned off under Weather) and checking GitHub for new versions. Everything else stays on your phone. It works by pressing buttons in the Volkswagen app for you, and checks the VW app\'s screen after every press to confirm the climate is really running.</string>
 
     <!-- Setup -->
     <string name="setup_title">Get ready</string>
@@ -214,4 +214,34 @@
     <string name="strip_restarts">%1$d restarts, every %2$d min</string>
     <string name="strip_night">−%1$d° from %2$s</string>
     <string name="strip_guard">guard %1$d %%</string>
+    <string name="alarm_phone_low">The phone itself is at %1$d %% and not charging. Plug it in – if the phone dies, the climate stops and no alarm can ring.</string>
+    <string name="warn_phone_low">The phone is at %1$d %% and not charging. Plug it in for the night.</string>
+    <string name="alarm_locked">The phone got locked, so the climate can\'t be restarted. Unlock it and open the night screen again.</string>
+    <string name="night_no_power_button">Don\'t press the power button – the phone must stay unlocked</string>
+    <string name="phone_not_charging">The phone is at %1$d %% and not charging. The night screen keeps it awake all night – plug it in.</string>
+    <string name="err_a11y_off">Accessibility access is off</string>
+    <string name="err_no_vw">No Volkswagen app chosen</string>
+    <string name="err_vw_missing">The Volkswagen app is not installed</string>
+    <string name="err_vw_not_open">The Volkswagen app did not open (is the phone locked?)</string>
+    <string name="err_no_buttons">Could not find the climate buttons in the VW app</string>
+    <string name="err_stop_gone">The Stop button disappeared</string>
+    <string name="err_press_stop">Could not press Stop</string>
+    <string name="err_stop_unconfirmed">The VW app never confirmed Stop</string>
+    <string name="err_start_missing">Could not find the Start button</string>
+    <string name="err_press_start">Could not press Start</string>
+    <string name="err_start_unconfirmed">The VW app never confirmed Start</string>
+    <string name="err_generic">Error: %1$s</string>
+    <string name="share_log">Share log</string>
+    <string name="restricted_title">Is the switch greyed out, or does it say \"restricted setting\"?</string>
+    <string name="restricted_steps">Android blocks this for apps not from the Play Store. Try turning it on once, then: open App info → tap ⋮ (top right) → Allow restricted settings → confirm. Then go back and turn Buzz Klima on.</string>
+    <string name="open_app_info">Open App info</string>
+    <string name="update_title">%1$s is ready</string>
+    <string name="update_sub">Updates are checked on GitHub.</string>
+    <string name="update_notes">What\'s new</string>
+    <string name="update_hide_notes">Hide</string>
+    <string name="update_download">Download</string>
+    <string name="update_check">Check</string>
+    <string name="update_none">You have the newest version.</string>
+    <string name="update_failed">Could not reach GitHub. Check the internet connection.</string>
+    <string name="version_n">Version %1$s</string>
 </resources>

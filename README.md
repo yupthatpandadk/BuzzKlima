@@ -30,6 +30,13 @@ Each restart: open VW app → find climate → press **Stop** → wait until the
 shows it stopped → set the temperature with +/− → press **Start** → wait until the VW
 app shows it running. Nothing counts as done until the VW app's own screen confirms it.
 
+## Updates
+
+Every push builds a signed APK and publishes it to the **public** repo
+`yupthatpandadk/BuzzKlima-releases` (tag `build-<versionCode>`, notes = the commit message).
+The app checks that repo's latest release and offers the download. This needs the secret
+`RELEASES_TOKEN`: a fine-grained token with *Contents: read and write* on BuzzKlima-releases only.
+
 ## Safety
 
 - **Almost no internet.** The only network use is the weather forecast from Open-Meteo.com (free for

@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import dk.nyboledigital.buzzklima.R
 import dk.nyboledigital.buzzklima.data.CarStore
 import dk.nyboledigital.buzzklima.data.RunLog
+import kotlinx.coroutines.launch
 import dk.nyboledigital.buzzklima.data.Weather
 import dk.nyboledigital.buzzklima.data.SessionStore
 import dk.nyboledigital.buzzklima.data.Settings
@@ -38,6 +39,7 @@ import dk.nyboledigital.buzzklima.ui.theme.C
 
 @Composable
 fun SettingsScreen(tick: Int) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     val s by SettingsStore.flow.collectAsState()
     val st by SessionStore.flow.collectAsState()
     var animalDialog by remember { mutableStateOf(false) }
@@ -189,7 +191,27 @@ fun SettingsScreen(tick: Int) {
         }
 
         SectionHeader(stringResource(R.string.sec_about))
-        SectionCard { Hint(stringResource(R.string.about_text)) }
+        SectionCard {
+            val scope = androidx.compose.runtime.rememberCoroutineScope()
+            val upd by dk.nyboledigital.buzzklima.data.Updates.flow.collectAsState()
+            var checked by remember { mutableStateOf<Boolean?>(null) }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.version_n, dk.nyboledigital.buzzklima.data.Updates.installedName(ctx)))
+                    Hint(when {
+                        upd != null -> stringResource(R.string.update_title, upd!!.name)
+                        checked == true -> stringResource(R.string.update_none)
+                        checked == false -> stringResource(R.string.update_failed)
+                        else -> stringResource(R.string.update_sub)
+                    })
+                }
+                OutlineButton(stringResource(R.string.update_check)) {
+                    scope.launch { checked = dk.nyboledigital.buzzklima.data.Updates.check(ctx, force = true) }
+                }
+            }
+            Divider()
+            Hint(stringResource(R.string.about_text))
+        }
         Spacer(Modifier.height(24.dp))
     }
 
@@ -222,8 +244,13 @@ fun SettingsScreen(tick: Int) {
                     )
                 }
             },
-            confirmButton = { TextButton({ showLog = false }) { Text(stringResource(R.string.close), color = C.Accent) } },
-            dismissButton = { TextButton({ RunLog.clear() }) { Text(stringResource(R.string.clear)) } },
+            confirmButton = {
+                Row {
+                    TextButton({ RunLog.clear() }) { Text(stringResource(R.string.clear), color = C.Muted) }
+                    TextButton({ shareLog(ctx) }) { Text(stringResource(R.string.share_log), color = C.Accent) }
+                    TextButton({ showLog = false }) { Text(stringResource(R.string.close)) }
+                }
+            },
             containerColor = C.Card,
         )
     }
@@ -244,3 +271,27 @@ private fun fieldColors() = OutlinedTextFieldDefaults.colors(
     focusedLabelColor = C.Accent, unfocusedLabelColor = C.Muted,
     focusedTextColor = C.Text, unfocusedTextColor = C.Text, cursorColor = C.Accent,
 )
+
+
+/** Share the log + phone/app details (e.g. via Messenger or e-mail) so testers can report problems. */
+fun shareLog(ctx: android.content.Context) {
+    val pm = ctx.packageManager
+    fun ver(pkg: String) = try {
+        val i = pm.getPackageInfo(pkg, 0); "${i.versionName} (${i.longVersionCode})"
+    } catch (e: Exception) { "?" }
+    val s = SettingsStore.value
+    val header = buildString {
+        appendLine("Buzz Klima ${ver(ctx.packageName)}")
+        appendLine("Phone: ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}, Android ${android.os.Build.VERSION.RELEASE} (SDK ${android.os.Build.VERSION.SDK_INT})")
+        appendLine("VW app: ${s.vwPackage} ${ver(s.vwPackage)}")
+        appendLine("Language: ${java.util.Locale.getDefault()}")
+        appendLine()
+    }
+    val text = header + RunLog.lines.value.joinToString("\n")
+    val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(android.content.Intent.EXTRA_SUBJECT, "Buzz Klima log")
+        putExtra(android.content.Intent.EXTRA_TEXT, text)
+    }
+    ctx.startActivity(android.content.Intent.createChooser(send, ctx.getString(R.string.share_log)))
+}

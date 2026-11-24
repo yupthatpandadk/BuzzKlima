@@ -15,6 +15,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      HAS_RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -54,3 +56,25 @@ jobs:
             Build ${{ github.run_number }} from commit ${{ github.sha }}.
             Install on Android 11+: download BuzzKlima.apk and allow installing from your browser.
           files: BuzzKlima.apk
+
+      # ---- Public release repo: the app checks it for updates (code stays private) ----
+      - name: Prepare release notes
+        run: |
+          echo "VCODE=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+          git log -1 --pretty=%B | grep -vE '^(Co-Authored-By|Claude-Session):' > notes.md
+
+      - name: Publish to BuzzKlima-releases
+        if: env.HAS_RELEASES_TOKEN == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: yupthatpandadk/BuzzKlima-releases
+          token: ${{ secrets.RELEASES_TOKEN }}
+          tag_name: build-${{ env.VCODE }}
+          name: Buzz Klima 1.0.${{ github.run_number }}
+          body_path: notes.md
+          files: BuzzKlima.apk
+          make_latest: true
+
+      - name: Remind about the release token
+        if: env.HAS_RELEASES_TOKEN != 'true'
+        run: echo "::warning::RELEASES_TOKEN secret not set - APK not published to BuzzKlima-releases, so phones won't see this update"

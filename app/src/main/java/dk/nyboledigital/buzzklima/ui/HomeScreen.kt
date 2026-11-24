@@ -70,6 +70,7 @@ fun HomeScreen(tick: Int) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { delay(30_000); now = System.currentTimeMillis() } }
     LaunchedEffect(s.weatherEnabled, s.weatherPlace, car.place) { Weather.refresh() }
+    LaunchedEffect(Unit) { dk.nyboledigital.buzzklima.data.Updates.check(ctx) }
 
     val ready = remember(tick, s.vwPackage) { Readiness.allOk(ctx, s.vwPackage) }
     var confirmAnimal by remember { mutableStateOf(false) }
@@ -100,6 +101,7 @@ fun HomeScreen(tick: Int) {
                 }
             }
 
+            UpdateBanner()
             if (!ready) SetupChecklist(tick)
 
             if (st.active) {
@@ -118,8 +120,13 @@ fun HomeScreen(tick: Int) {
 
         // The one action, always in reach.
         if (!st.active) {
+            val phone = rememberPhonePower()
             Column(Modifier.fillMaxWidth().background(C.Bg).padding(horizontal = 18.dp, vertical = 12.dp)) {
                 if (!okLength) Hint(stringResource(R.string.too_short), Modifier.padding(bottom = 8.dp), C.Red)
+                if (!phone.charging) Hint(
+                    stringResource(R.string.phone_not_charging, phone.percent.coerceAtLeast(0)),
+                    Modifier.padding(bottom = 8.dp), if (phone.percent in 0..40) C.Red else C.Accent,
+                )
                 BigButton(stringResource(R.string.start_camper), enabled = ready && okLength) {
                     if (s.animalMode) confirmAnimal = true else startCamper()
                 }
@@ -136,6 +143,34 @@ fun HomeScreen(tick: Int) {
             dismissButton = { TextButton({ confirmAnimal = false }) { Text(stringResource(R.string.cancel)) } },
             containerColor = C.Card,
         )
+    }
+}
+
+/** Shown when a newer version is on GitHub: what's new + download. */
+@Composable
+fun UpdateBanner() {
+    val ctx = LocalContext.current
+    val u by dk.nyboledigital.buzzklima.data.Updates.flow.collectAsState()
+    val info = u ?: return
+    var showNotes by remember { mutableStateOf(false) }
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
+            .background(C.Accent.copy(alpha = 0.12f)).padding(horizontal = 18.dp, vertical = 14.dp)
+    ) {
+        Text(stringResource(R.string.update_title, info.name), style = T.heading.copy(color = C.Accent))
+        Hint(stringResource(R.string.update_sub), Modifier.padding(top = 2.dp))
+        if (showNotes && info.notes.isNotBlank()) {
+            Text(info.notes, style = T.small.copy(color = C.Text), modifier = Modifier.padding(top = 10.dp))
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (info.notes.isNotBlank()) OutlineButton(
+                stringResource(if (showNotes) R.string.update_hide_notes else R.string.update_notes), Modifier.weight(1f)
+            ) { showNotes = !showNotes }
+            OutlineButton(stringResource(R.string.update_download), Modifier.weight(1f), C.Accent) {
+                ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(info.apkUrl)))
+            }
+        }
     }
 }
 
@@ -373,6 +408,24 @@ private fun ActivePanel(now: Long) {
             containerColor = C.Card,
         )
     }
+}
+
+/** Live phone battery + charger state (updates when the charger is plugged in or out). */
+@Composable
+fun rememberPhonePower(): dk.nyboledigital.buzzklima.data.PhonePower {
+    val ctx = LocalContext.current
+    var p by remember { mutableStateOf(dk.nyboledigital.buzzklima.data.PhoneBattery.now(ctx)) }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        val r = object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: android.content.Context, i: Intent) { p = dk.nyboledigital.buzzklima.data.PhoneBattery.from(i) }
+        }
+        androidx.core.content.ContextCompat.registerReceiver(
+            ctx, r, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED),
+            androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        onDispose { try { ctx.unregisterReceiver(r) } catch (_: Exception) {} }
+    }
+    return p
 }
 
 fun batteryText(last: Int, start: Int, ctx: android.content.Context): String = when {

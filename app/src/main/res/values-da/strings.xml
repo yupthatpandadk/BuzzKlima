@@ -94,7 +94,7 @@
     <string name="labels_never">Tryk aldrig på knapper, der indeholder</string>
     <string name="reset_defaults">Nulstil til standard</string>
     <string name="sec_about">Om</string>
-    <string name="about_text">Uofficielt hobbyprojekt, ikke fra Volkswagen. Intet VW-login, ingen egen server, ingen sporing. Appens eneste brug af internet er vejrudsigten: bilens bynavn sendes til Open-Meteo.com (kan slås fra under Vejr). Alt andet bliver på din telefon. Den virker ved at trykke på knapper i Volkswagen-appen for dig og tjekker VW-appens skærm efter hvert tryk, så den ved, at klimaet faktisk kører.</string>
+    <string name="about_text">Uofficielt hobbyprojekt, ikke fra Volkswagen. Intet VW-login, ingen egen server, ingen sporing. Appen bruger kun internettet til to ting: vejrudsigten (bilens bynavn sendes til Open-Meteo.com, kan slås fra under Vejr) og at tjekke GitHub for nye versioner. Alt andet bliver på din telefon. Den virker ved at trykke på knapper i Volkswagen-appen for dig og tjekker VW-appens skærm efter hvert tryk, så den ved, at klimaet faktisk kører.</string>
 
     <string name="setup_title">Gør klar</string>
     <string name="setup_sub">Hvert punkt er vigtigt for sikkerheden. Camper mode kan ikke startes, før alle er flueben.</string>
@@ -206,4 +206,34 @@
     <string name="strip_restarts">%1$d genstarter, hvert %2$d. min</string>
     <string name="strip_night">−%1$d° fra %2$s</string>
     <string name="strip_guard">vagt %1$d %%</string>
+    <string name="alarm_phone_low">Telefonen selv er på %1$d %% og lader ikke. Sæt den til – hvis telefonen dør, stopper klimaet, og ingen alarm kan ringe.</string>
+    <string name="warn_phone_low">Telefonen er på %1$d %% og lader ikke. Sæt den til opladning i nat.</string>
+    <string name="alarm_locked">Telefonen blev låst, så klimaet kan ikke genstartes. Lås den op, og åbn natskærmen igen.</string>
+    <string name="night_no_power_button">Tryk ikke på tænd/sluk-knappen – telefonen skal forblive ulåst</string>
+    <string name="phone_not_charging">Telefonen er på %1$d %% og lader ikke. Natskærmen holder den vågen hele natten – sæt den til.</string>
+    <string name="err_a11y_off">Hjælpefunktionen er slået fra</string>
+    <string name="err_no_vw">Ingen Volkswagen-app valgt</string>
+    <string name="err_vw_missing">Volkswagen-appen er ikke installeret</string>
+    <string name="err_vw_not_open">Volkswagen-appen åbnede ikke (er telefonen låst?)</string>
+    <string name="err_no_buttons">Kunne ikke finde klimaknapperne i VW-appen</string>
+    <string name="err_stop_gone">Stop-knappen forsvandt</string>
+    <string name="err_press_stop">Kunne ikke trykke på Stop</string>
+    <string name="err_stop_unconfirmed">VW-appen bekræftede aldrig Stop</string>
+    <string name="err_start_missing">Kunne ikke finde Start-knappen</string>
+    <string name="err_press_start">Kunne ikke trykke på Start</string>
+    <string name="err_start_unconfirmed">VW-appen bekræftede aldrig Start</string>
+    <string name="err_generic">Fejl: %1$s</string>
+    <string name="share_log">Del log</string>
+    <string name="restricted_title">Er kontakten grå, eller står der \"begrænset indstilling\"?</string>
+    <string name="restricted_steps">Android blokerer det for apps, der ikke er fra Play Butik. Prøv at slå den til én gang, og derefter: åbn Appinfo → tryk ⋮ (øverst til højre) → Tillad begrænsede indstillinger → bekræft. Gå så tilbage, og slå Buzz Klima til.</string>
+    <string name="open_app_info">Åbn Appinfo</string>
+    <string name="update_title">%1$s er klar</string>
+    <string name="update_sub">Der tjekkes for opdateringer på GitHub.</string>
+    <string name="update_notes">Hvad er nyt</string>
+    <string name="update_hide_notes">Skjul</string>
+    <string name="update_download">Hent</string>
+    <string name="update_check">Tjek</string>
+    <string name="update_none">Du har den nyeste version.</string>
+    <string name="update_failed">Kunne ikke nå GitHub. Tjek internetforbindelsen.</string>
+    <string name="version_n">Version %1$s</string>
 </resources>

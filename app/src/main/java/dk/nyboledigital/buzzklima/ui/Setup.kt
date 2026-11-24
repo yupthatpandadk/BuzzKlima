@@ -15,6 +15,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
@@ -118,7 +121,21 @@ fun SetupChecklist(tick: Int, showTest: Boolean = true) {
         AlertDialog(
             onDismissRequest = { showDisclosure = false },
             title = { Text(stringResource(R.string.disclosure_title)) },
-            text = { Text(stringResource(R.string.disclosure_text)) },
+            text = {
+                Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) {
+                    Text(stringResource(R.string.disclosure_text))
+                    Spacer(Modifier.height(16.dp))
+                    Text(stringResource(R.string.restricted_title), fontWeight = FontWeight.SemiBold, color = C.Text)
+                    Spacer(Modifier.height(4.dp))
+                    Text(stringResource(R.string.restricted_steps), color = C.Muted, fontSize = 14.sp)
+                    TextButton({
+                        ctx.startActivity(
+                            Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                android.net.Uri.parse("package:${ctx.packageName}"))
+                        )
+                    }) { Text(stringResource(R.string.open_app_info), color = C.Accent) }
+                }
+            },
             confirmButton = {
                 TextButton({ showDisclosure = false; ctx.startActivity(Readiness.accessibilitySettings()) }) {
                     Text(stringResource(R.string.disclosure_ok), color = C.Accent)

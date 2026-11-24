@@ -62,6 +62,36 @@ class CamperService : Service() {
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    // ---------- the PHONE's battery: the night screen keeps it awake all night ----------
+    private var phoneLowAlarmed = false
+    private var phoneLowWarned = false
+    private val phoneBattery = object : android.content.BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            if (!SessionStore.value.active) return
+            val p = dk.nyboledigital.buzzklima.data.PhoneBattery.from(i)
+            if (p.percent < 0) return
+            if (p.charging || p.percent > dk.nyboledigital.buzzklima.data.PhoneBattery.WARN_AT + 5) {
+                phoneLowAlarmed = false; phoneLowWarned = false; return
+            }
+            if (p.percent <= dk.nyboledigital.buzzklima.data.PhoneBattery.ALARM_AT && !phoneLowAlarmed) {
+                phoneLowAlarmed = true
+                RunLog.add("Phone battery low: ${p.percent} %")
+                raiseAlarm(getString(R.string.alarm_phone_low, p.percent))
+            } else if (p.percent <= dk.nyboledigital.buzzklima.data.PhoneBattery.WARN_AT && !phoneLowWarned) {
+                phoneLowWarned = true
+                info(getString(R.string.warn_phone_low, p.percent))
+            }
+        }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        ContextCompat.registerReceiver(
+            this, phoneBattery, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+    }
     private val tickLock = Mutex()
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -87,6 +117,7 @@ class CamperService : Service() {
     }
 
     override fun onDestroy() {
+        try { unregisterReceiver(phoneBattery) } catch (_: Exception) {}
         scope.cancel()
         super.onDestroy()
     }
@@ -203,6 +234,8 @@ class CamperService : Service() {
             val km = getSystemService(KeyguardManager::class.java)
             val result = if (km.isDeviceLocked) {
                 RunLog.add("FAILED: phone is locked")
+                // The climate WILL stop if nobody unlocks the phone, so wake the user straight away.
+                if (s.wakeAlarm) raiseAlarm(getString(R.string.alarm_locked))
                 dk.nyboledigital.buzzklima.automation.AutomationResult(false, getString(R.string.err_locked))
             } else {
                 VwAutomator.restart(this@CamperService, target)
