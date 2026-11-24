@@ -189,4 +189,7 @@
     <string name="ok">OK</string>
     <string name="pick_time">Vælg klokkeslæt</string>
     <string name="long_session">Over 16 timer – tjek at datoen er rigtig.</string>
+    <string name="too_short">Sluttidspunktet skal være mindst 15 minutter efter start.</string>
+    <string name="reason_too_short">Ikke startet: under 15 minutter mellem start og slut</string>
+    <string name="reason_end_before_start">Sluttidspunktet blev nået, før klimaet startede</string>
 </resources>

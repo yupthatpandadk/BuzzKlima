@@ -197,4 +197,7 @@
     <string name="ok">OK</string>
     <string name="pick_time">Choose time</string>
     <string name="long_session">Over 16 hours – check that the date is right.</string>
+    <string name="too_short">The end time must be at least 15 minutes after the start.</string>
+    <string name="reason_too_short">Not started: less than 15 minutes between start and end</string>
+    <string name="reason_end_before_start">End time reached before the climate started</string>
 </resources>

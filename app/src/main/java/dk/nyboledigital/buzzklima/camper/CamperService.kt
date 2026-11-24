@@ -98,6 +98,14 @@ class CamperService : Service() {
         val now = System.currentTimeMillis()
         val start = Schedule.plannedStart(s, now)
         val end = Schedule.plannedEnd(s, start)
+        if (end - start < Schedule.MIN_SESSION_MS) {
+            // The UI blocks this too; never start a session that would end before it begins.
+            RunLog.add("Refused: only ${(end - start) / 60_000} min between start and end")
+            SessionStore.update { it.copy(active = false, phase = Phase.FINISHED, stopReason = getString(R.string.reason_too_short)) }
+            info(getString(R.string.reason_too_short))
+            stopSelfSafely()
+            return
+        }
         scope.launch { Weather.refresh() }
         SessionStore.update {
             it.copy(
@@ -164,7 +172,10 @@ class CamperService : Service() {
         if (!st.active) return@withLock
         val s = SettingsStore.value
         val now = System.currentTimeMillis()
-        if (now >= st.endAt - 2 * 60_000L) { finishSession(getString(R.string.reason_end_time)); return@withLock }
+        if (now >= st.endAt - 2 * 60_000L) {
+            finishSession(getString(if (st.restarts == 0) R.string.reason_end_before_start else R.string.reason_end_time))
+            return@withLock
+        }
 
         // Battery guard: stop BEFORE going below the user's limit.
         if (s.batteryGuardEnabled && st.lastBattery >= 0) {

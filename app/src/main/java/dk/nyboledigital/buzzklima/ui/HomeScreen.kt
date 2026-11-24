@@ -141,6 +141,7 @@ fun HomeScreen(tick: Int) {
                         " · " + stringResource(R.string.duration, mins / 60, mins % 60)
                 )
                 if (mins > 16 * 60) Hint(stringResource(R.string.long_session), Modifier.padding(top = 4.dp), C.Accent)
+                if (mins < 15) Hint(stringResource(R.string.too_short), Modifier.padding(top = 4.dp), C.Red)
             }
 
             // Battery forecast (outside temperature from the weather forecast when available)
@@ -160,7 +161,11 @@ fun HomeScreen(tick: Int) {
 
             Hint(stringResource(R.string.cabin_monitoring), Modifier.padding(horizontal = 8.dp))
 
-            BigButton(stringResource(R.string.start_camper), enabled = ready) {
+            val okLength = run {
+                val st0 = Schedule.plannedStart(s, now)
+                Schedule.plannedEnd(s, st0) - st0 >= Schedule.MIN_SESSION_MS
+            }
+            BigButton(stringResource(R.string.start_camper), enabled = ready && okLength) {
                 if (s.animalMode) confirmAnimal = true else start()
             }
         }

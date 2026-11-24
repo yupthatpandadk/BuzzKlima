@@ -40,8 +40,20 @@ object Schedule {
         return nextTime(hour, minute, after)
     }
 
-    fun plannedStart(s: Settings, now: Long = System.currentTimeMillis()) =
-        if (s.startLater) resolve(s.laterDate, s.laterHour, s.laterMinute, now) else now
+    /** Shortest session the app accepts (start → end). */
+    const val MIN_SESSION_MS = 15 * 60_000L
+
+    fun plannedStart(s: Settings, now: Long = System.currentTimeMillis()): Long {
+        if (!s.startLater) return now
+        // A start time on the chosen day that passed less than 10 min ago means "now",
+        // not "same time tomorrow".
+        if (s.laterDate >= 0) {
+            val t = java.time.LocalDate.ofEpochDay(s.laterDate).atTime(s.laterHour, s.laterMinute)
+                .atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+            if (t <= now && now - t < 10 * 60_000L) return now
+        }
+        return resolve(s.laterDate, s.laterHour, s.laterMinute, now)
+    }
 
     fun plannedEnd(s: Settings, start: Long) = resolve(s.endDate, s.endHour, s.endMinute, start)
 
