@@ -158,6 +158,12 @@ fun SettingsScreen(tick: Int) {
             SwitchRow(stringResource(R.string.weather_toggle), stringResource(R.string.weather_toggle_sub), s.weatherEnabled) { v ->
                 SettingsStore.update { it.copy(weatherEnabled = v) }
             }
+            if (dk.buzzklima.app.BuildConfig.CLIMATE && s.weatherEnabled) {
+                SwitchRow(stringResource(R.string.evening_toggle), stringResource(R.string.evening_toggle_sub), s.eveningCheck) { v ->
+                    SettingsStore.update { it.copy(eveningCheck = v) }
+                    dk.buzzklima.app.camper.Evening.schedule(ctx)
+                }
+            }
             if (s.weatherEnabled) {
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
@@ -179,6 +185,8 @@ fun SettingsScreen(tick: Int) {
         if (dk.buzzklima.app.BuildConfig.CLIMATE) {
         SectionHeader(stringResource(R.string.sec_setup))
         SetupChecklist(tick)
+        Spacer(Modifier.height(12.dp))
+        TestPanel()
 
         SectionHeader(stringResource(R.string.sec_advanced))
         SectionCard {

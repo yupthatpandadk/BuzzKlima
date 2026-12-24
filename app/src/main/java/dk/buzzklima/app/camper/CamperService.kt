@@ -25,6 +25,10 @@ import dk.buzzklima.app.data.SettingsStore
 import dk.buzzklima.app.data.StatsStore
 import dk.buzzklima.app.data.CarStore
 import dk.buzzklima.app.data.Weather
+import dk.buzzklima.app.data.NightReport
+import dk.buzzklima.app.data.TestResult
+import dk.buzzklima.app.data.TestStore
+import dk.buzzklima.app.ui.reportText
 import dk.buzzklima.app.ui.AlarmActivity
 import dk.buzzklima.app.ui.NightActivity
 import kotlinx.coroutines.CoroutineScope
@@ -50,6 +54,8 @@ class CamperService : Service() {
         const val ACTION_STOP = "dk.buzzklima.app.STOP"
         const val ACTION_RESUME = "dk.buzzklima.app.RESUME"
         const val ACTION_ALARM_OFF = "dk.buzzklima.app.ALARM_OFF"
+        const val ACTION_TEST = "dk.buzzklima.app.TEST"
+        const val ACTION_TEST_ALARM = "dk.buzzklima.app.TEST_ALARM"
         private const val NOTIF_ID = 1
         private const val ALARM_NOTIF_ID = 2
         private const val INFO_NOTIF_ID = 3
@@ -104,6 +110,8 @@ class CamperService : Service() {
         )
         when (intent?.action) {
             ACTION_START -> startSession()
+            ACTION_TEST -> if (!SessionStore.value.active) startSession(test = true)
+            ACTION_TEST_ALARM -> raiseAlarm(getString(R.string.alarm_test))
             ACTION_STOP -> finishSession(getString(R.string.reason_stopped_by_you))
             ACTION_RESUME -> resume()
             ACTION_ALARM_OFF -> alarmOff()
@@ -124,11 +132,11 @@ class CamperService : Service() {
 
     // ---------- session lifecycle ----------
 
-    private fun startSession() {
+    private fun startSession(test: Boolean = false) {
         val s = SettingsStore.value
         val now = System.currentTimeMillis()
-        val start = Schedule.plannedStart(s, now)
-        val end = Schedule.plannedEnd(s, start)
+        val start = if (test) now else Schedule.plannedStart(s, now)
+        val end = if (test) now + TestResult.MAX_MS else Schedule.plannedEnd(s, start)
         if (end - start < Schedule.MIN_SESSION_MS) {
             // The UI blocks this too; never start a session that would end before it begins.
             RunLog.add("Refused: only ${(end - start) / 60_000} min between start and end")
@@ -146,9 +154,10 @@ class CamperService : Service() {
                 startBattery = -1, lastBattery = -1, lastRange = -1,
                 currentTarget = Schedule.targetAt(s, start, end), outsideTemp = Weather.outsideFor(start, end),
                 message = "", stopReason = "",
+                test = test, endedAt = 0, summarySeen = false, warnedShort = false,
             )
         }
-        RunLog.add("Camper mode ON · ${fmt(start)} → ${fmt(end)} · every ${s.intervalMin} min")
+        RunLog.add("${if (test) "TEST NIGHT" else "Camper mode"} ON · ${fmt(start)} → ${fmt(end)} · every ${s.intervalMin} min")
         Schedule.set(this, Schedule.ACTION_END, end)
         // If climate is never confirmed, the watchdog rings this long after the planned start.
         Schedule.set(this, Schedule.ACTION_WATCHDOG, start + s.wakeAlarmDelayMin * 60_000L)
@@ -174,7 +183,8 @@ class CamperService : Service() {
         val st = SessionStore.value
         Schedule.cancelAll(this)
         if (st.active) {
-            if (st.startBattery >= 0 && st.lastBattery >= 0 && st.lastConfirmedStartAt > st.startAt) {
+            // A one-hour test uses too little battery to teach the forecast anything.
+            if (!st.test && st.startBattery >= 0 && st.lastBattery >= 0 && st.lastConfirmedStartAt > st.startAt) {
                 StatsStore.add(
                     SessionRecord(
                         st.startAt, st.lastConfirmedStartAt, st.startBattery, st.lastBattery,
@@ -184,9 +194,19 @@ class CamperService : Service() {
                     )
                 )
             }
+            if (st.test && reason != getString(R.string.reason_stopped_by_you)) {
+                val passed = st.restarts >= TestResult.STARTS
+                TestStore.save(TestResult(System.currentTimeMillis(), st.restarts, st.failures, st.lastBattery >= 0,
+                    if (passed) "" else st.message.ifBlank { reason }))
+            }
             RunLog.add("Camper mode OFF: $reason")
         }
-        SessionStore.update { it.copy(active = false, phase = Phase.FINISHED, stopReason = reason, nextTickAt = 0) }
+        SessionStore.update { it.copy(active = false, phase = Phase.FINISHED, stopReason = reason, nextTickAt = 0,
+            endedAt = if (st.active) System.currentTimeMillis() else it.endedAt) }
+        // The night is over by itself: say how it went.
+        if (st.active && reason != getString(R.string.reason_stopped_by_you)) {
+            NightReport.from(SessionStore.value, SettingsStore.value.chargerKm)?.let { info(reportText(this, it)) }
+        }
         refresh()
         if (WakeAlarm.ringing.value == null) stopSelfSafely()
     }
@@ -260,6 +280,11 @@ class CamperService : Service() {
                         message = "",
                     )
                 }
+                if (SessionStore.value.let { it.test && it.restarts >= TestResult.STARTS }) {
+                    finishSession(getString(R.string.reason_test_done))
+                    return@withLock
+                }
+                warnIfShort(t)
                 Schedule.set(this, Schedule.ACTION_TICK, next)
                 Schedule.set(this, Schedule.ACTION_WATCHDOG,
                     t + Schedule.CLIMATE_RUN_MS + s.wakeAlarmDelayMin * 60_000L)
@@ -283,8 +308,20 @@ class CamperService : Service() {
             }
         } finally {
             if (wl.isHeld) wl.release()
-            refresh()
+            if (SessionStore.value.active) refresh()
         }
+    }
+
+    /** Once per night: the battery guard will stop the climate before the end time. Silent after the first hour, people are asleep. */
+    private fun warnIfShort(now: Long) {
+        val st = SessionStore.value; val s = SettingsStore.value
+        if (st.test || st.warnedShort || !s.batteryGuardEnabled || st.lastBattery < 0) return
+        val perHour = StatsStore.model.perHour(st.currentTarget, Weather.outsideFor(now, st.endAt))
+        val hoursLeft = (st.endAt - now) / 3_600_000.0
+        if (st.lastBattery - perHour * hoursLeft >= s.batteryLimit) return
+        val stopAt = now + ((st.lastBattery - s.batteryLimit).coerceAtLeast(0) / perHour * 3_600_000).toLong()
+        SessionStore.update { it.copy(warnedShort = true) }
+        info(getString(R.string.warn_short, fmt(stopAt), s.batteryLimit), silent = now - st.startAt > 3_600_000L)
     }
 
     /** Fires if the climate has not been confirmed running for (30 min + wake delay). */
@@ -347,13 +384,14 @@ class CamperService : Service() {
         RunLog.add("Alarm stopped by user")
     }
 
-    private fun info(text: String) {
+    private fun info(text: String, silent: Boolean = false) {
         val n = NotificationCompat.Builder(this, BuzzApp.CH_INFO)
             .setSmallIcon(R.drawable.ic_moon)
             .setContentTitle(getString(R.string.app_name))
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setAutoCancel(true)
+            .setSilent(silent)
             .build()
         notify(INFO_NOTIF_ID, n)
     }

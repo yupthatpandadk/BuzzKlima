@@ -29,6 +29,10 @@ data class SessionState(
     val outsideTemp: Double = 5.0,
     val message: String = "",
     val stopReason: String = "",
+    val test: Boolean = false,          // one-hour rehearsal, see TestNight.kt
+    val endedAt: Long = 0,
+    val summarySeen: Boolean = false,
+    val warnedShort: Boolean = false,   // told that the battery won't last the night
 ) {
     fun toJson(): String = JSONObject().apply {
         put("active", active); put("phase", phase.name); put("startAt", startAt); put("endAt", endAt)
@@ -37,6 +41,7 @@ data class SessionState(
         put("startBattery", startBattery); put("lastBattery", lastBattery); put("lastRange", lastRange)
         put("currentTarget", currentTarget); put("outsideTemp", outsideTemp)
         put("message", message); put("stopReason", stopReason)
+        put("test", test); put("endedAt", endedAt); put("summarySeen", summarySeen); put("warnedShort", warnedShort)
     }.toString()
 
     companion object {
@@ -57,6 +62,8 @@ data class SessionState(
                     currentTarget = o.optDouble("currentTarget", 21.0),
                     outsideTemp = o.optDouble("outsideTemp", 5.0),
                     message = o.optString("message"), stopReason = o.optString("stopReason"),
+                    test = o.optBoolean("test"), endedAt = o.optLong("endedAt"),
+                    summarySeen = o.optBoolean("summarySeen"), warnedShort = o.optBoolean("warnedShort"),
                 )
             } catch (e: Exception) { SessionState() }
         }

@@ -4,12 +4,13 @@
 
     <!--
       PRIVACY: internet is used for the weather forecast from open-meteo.com
-      (data/Weather.kt; only the car's town name is sent) and for the update check on GitHub.
+      (data/Weather.kt; only the car's town name is sent), for the update check on GitHub, and
+      for the charger search (data/Chargers.kt; sends a rounded position, only when tapped).
       Can be switched off in Settings. No VW login, no own server, no tracking.
     -->
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- Only asked for when the user saves a camp spot; the position stays on the phone. -->
+    <!-- Only asked for when the user saves a camp spot (stays on the phone) or looks for chargers. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-feature android:name="android.hardware.location" android:required="false" />
@@ -109,6 +110,7 @@
         </receiver>
 
         <receiver android:name=".camper.AlarmReceiver" android:exported="false" />
+        <receiver android:name=".camper.EveningReceiver" android:exported="false" />
 
         <receiver android:name=".camper.BootReceiver" android:exported="true">
             <intent-filter>

@@ -28,6 +28,7 @@ class BuzzApp : Application() {
         dk.buzzklima.app.data.PresetStore.init(this)
         dk.buzzklima.app.data.PackStore.init(this)
         dk.buzzklima.app.data.SpotStore.init(this)
+        dk.buzzklima.app.data.TestStore.init(this)
         val refresh = {
             dk.buzzklima.app.surfaces.BuzzWidget.refresh(this)
             dk.buzzklima.app.surfaces.CamperTileService.refresh(this)

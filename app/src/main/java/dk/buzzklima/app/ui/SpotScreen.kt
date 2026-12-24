@@ -13,8 +13,10 @@ import android.location.Location
 import android.location.LocationManager
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -27,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
@@ -42,15 +45,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
@@ -74,6 +80,7 @@ import dk.buzzklima.app.data.Weather
 import dk.buzzklima.app.data.WeatherData
 import dk.buzzklima.app.ui.theme.C
 import dk.buzzklima.app.ui.theme.T
+import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Calendar
 import java.util.Date
@@ -333,7 +340,7 @@ private fun SpotsPanel() {
     val spots by SpotStore.flow.collectAsState()
     var name by remember { mutableStateOf("") }
     var status by remember { mutableStateOf<Int?>(null) }
-    var deleting by remember { mutableStateOf<Spot?>(null) }
+    var editing by remember { mutableStateOf<Spot?>(null) }
 
     fun save() {
         val n = name.trim()
@@ -350,13 +357,15 @@ private fun SpotsPanel() {
     SectionCard {
         Text(stringResource(R.string.spots_title), style = T.heading)
         if (spots.isEmpty()) Hint(stringResource(R.string.spots_empty), Modifier.padding(top = 2.dp))
-        spots.forEach { sp ->
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f).clickable { openMap(ctx, sp) }.padding(vertical = 10.dp)) {
+        // Best rated first, then newest.
+        spots.sortedWith(compareBy({ -it.stars }, { -it.at })).forEach { sp ->
+            Row(Modifier.fillMaxWidth().clickable { editing = sp }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                SpotPhoto(sp, Modifier.size(58.dp))
+                Column(Modifier.weight(1f)) {
                     Text(sp.name, fontWeight = FontWeight.Medium)
-                    Hint(stringResource(R.string.spot_open, DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(sp.at))))
+                    if (sp.stars > 0) Text("★".repeat(sp.stars), color = C.Accent, fontSize = 13.sp)
+                    Hint(sp.note.ifBlank { DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(sp.at)) })
                 }
-                TextButton({ deleting = sp }) { Text(stringResource(R.string.preset_delete), color = C.Muted) }
             }
         }
         Spacer(Modifier.height(10.dp))
@@ -373,25 +382,82 @@ private fun SpotsPanel() {
         }
         Hint(stringResource(status ?: R.string.spot_private), Modifier.padding(top = 8.dp))
     }
-    deleting?.let { sp ->
-        AlertDialog(
-            onDismissRequest = { deleting = null },
-            title = { Text(stringResource(R.string.preset_delete_title, sp.name)) },
-            confirmButton = { TextButton({ SpotStore.update { l -> l - sp }; deleting = null }) { Text(stringResource(R.string.preset_delete), color = C.Red) } },
-            dismissButton = { TextButton({ deleting = null }) { Text(stringResource(R.string.cancel)) } },
-            containerColor = C.Card,
-        )
+    editing?.let { sp -> SpotDialog(sp) { editing = null } }
+}
+
+/** The spot's photo, or nothing at all when it has none. */
+@Composable
+private fun SpotPhoto(sp: Spot, modifier: Modifier) {
+    val img by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, sp.photo) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            SpotStore.photo(sp)?.let { android.graphics.BitmapFactory.decodeFile(it.path)?.asImageBitmap() }
+        }
+    }
+    img?.let {
+        Image(it, stringResource(R.string.spot_photo_of, sp.name), modifier.clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
+        Spacer(Modifier.width(14.dp))
     }
 }
 
-private fun openMap(ctx: Context, s: Spot) {
-    val uri = String.format(Locale.ROOT, "geo:%.5f,%.5f?q=%.5f,%.5f(%s)", s.lat, s.lon, s.lat, s.lon, Uri.encode(s.name))
+/** Rating, note and photo for one spot. */
+@Composable
+private fun SpotDialog(start: Spot, onClose: () -> Unit) {
+    val ctx = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var sp by remember { mutableStateOf(start) }
+    var sure by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    // PickVisualMedia shows Android's own picker, so the app never gets access to the rest of the photos.
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch {
+            val f = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { SpotStore.importPhoto(ctx, uri) }
+            if (f == null) failed = true else { failed = false; sp = sp.copy(photo = f) }
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(sp.name) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                if (sp.photo.isNotEmpty()) { SpotPhoto(sp, Modifier.fillMaxWidth().height(170.dp)); Spacer(Modifier.height(12.dp)) }
+                Row {
+                    for (i in 1..5) {
+                        val label = stringResource(R.string.spot_stars, i)
+                        // Tapping the current rating again clears it.
+                        Text(if (i <= sp.stars) "★" else "☆", fontSize = 30.sp, color = if (i <= sp.stars) C.Accent else C.Muted,
+                            modifier = Modifier.clickable { sp = sp.copy(stars = if (sp.stars == i) 0 else i) }.padding(horizontal = 7.dp, vertical = 6.dp).semantics { contentDescription = label })
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(sp.note, { sp = sp.copy(note = it.take(300)) }, Modifier.fillMaxWidth(), colors = fieldColors(),
+                    placeholder = { Text(stringResource(R.string.spot_note), color = C.Muted) }, minLines = 2, maxLines = 5)
+                Spacer(Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlineButton(stringResource(if (sp.photo.isEmpty()) R.string.spot_add_photo else R.string.spot_change_photo), Modifier.weight(1f)) {
+                        pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    }
+                    OutlineButton(stringResource(R.string.spot_map), Modifier.weight(1f)) { openMap(ctx, sp.lat, sp.lon, sp.name) }
+                }
+                if (failed) Hint(stringResource(R.string.spot_photo_failed), Modifier.padding(top = 8.dp), C.Red)
+                TextButton({ if (sure) { SpotStore.update { l -> l - start }; onClose() } else sure = true }) {
+                    Text(stringResource(if (sure) R.string.spot_delete_sure else R.string.preset_delete), color = C.Red)
+                }
+            }
+        },
+        confirmButton = { TextButton({ SpotStore.update { l -> l.map { if (it == start) sp.copy(note = sp.note.trim()) else it } }; onClose() }) { Text(stringResource(R.string.preset_save), color = C.Accent) } },
+        dismissButton = { TextButton(onClose) { Text(stringResource(R.string.cancel)) } },
+        containerColor = C.Card,
+    )
+}
+
+internal fun openMap(ctx: Context, lat: Double, lon: Double, name: String) {
+    val uri = String.format(Locale.ROOT, "geo:%.5f,%.5f?q=%.5f,%.5f(%s)", lat, lon, lat, lon, Uri.encode(name))
     try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(uri))) } catch (_: android.content.ActivityNotFoundException) {}
 }
 
 /** One position, once. The best provider that is switched on; null after about 30 seconds without a fix. */
 @SuppressLint("MissingPermission")
-private fun locate(ctx: Context, done: (Location?) -> Unit) {
+internal fun locate(ctx: Context, done: (Location?) -> Unit) {
     val lm = ctx.getSystemService(LocationManager::class.java)
     val fine = ctx.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
     val p = listOf(LocationManager.FUSED_PROVIDER, LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)

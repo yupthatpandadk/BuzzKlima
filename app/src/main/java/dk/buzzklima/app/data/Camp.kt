@@ -54,6 +54,20 @@ object Camp {
     }
 }
 
+/** How a finished night went. */
+data class NightReport(val used: Int, val left: Int, val need: Int, val starts: Int, val failures: Int) {
+    val reaches: Boolean get() = left >= need
+
+    companion object {
+        /** Null when the battery wasn't read, or it was only a rehearsal or a false start. */
+        fun from(st: SessionState, chargerKm: Int): NightReport? {
+            if (st.active || st.test || st.endedAt == 0L || st.restarts < 2 || st.startBattery < 0 || st.lastBattery < 0) return null
+            return NightReport((st.startBattery - st.lastBattery).coerceAtLeast(0), st.lastBattery,
+                Camp.need(chargerKm, st.lastBattery, st.lastRange), st.restarts, st.failures)
+        }
+    }
+}
+
 /** Sun and moon, worked out on the phone. */
 object Sky {
     private const val R = Math.PI / 180

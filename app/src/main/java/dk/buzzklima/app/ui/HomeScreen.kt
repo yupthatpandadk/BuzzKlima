@@ -79,6 +79,8 @@ fun HomeScreen(tick: Int) {
 
     val readyState = rememberReady(s.vwPackage)
     val ready = readyState.all
+    val nights by StatsStore.flow.collectAsState()
+    val testResult by dk.buzzklima.app.data.TestStore.flow.collectAsState()
     var confirmAnimal by remember { mutableStateOf(false) }
 
     val start = Schedule.plannedStart(s, now)
@@ -103,6 +105,9 @@ fun HomeScreen(tick: Int) {
                     ActivePanel(now)
                     CarPanel(canCheck = false)
                 } else {
+                    if (CLIMATE) SummaryPanel(s)
+                    // Gone once a test or a real night has worked; still in Settings.
+                    if (CLIMATE && readyState.setupDone && testResult?.passed != true && (testResult != null || nights.isEmpty())) TestPanel()
                     if (CLIMATE) PresetRow(s)
                     TemperatureControl(s)
                     ComparePanel(s, start, end)
@@ -255,7 +260,8 @@ private fun ActiveTop(now: Long) {
         if (st.lastBattery >= 0) "${st.lastBattery}" else "–", "%",
         listOfNotNull(if (st.lastRange >= 0) "${st.lastRange} km" else s.carName,
             if (st.startBattery >= st.lastBattery && st.lastBattery >= 0) stringResource(R.string.v_used, st.startBattery - st.lastBattery) else null),
-        status, stringResource(R.string.widget_ends, fmtTime(st.endAt)),
+        status, if (st.test) stringResource(R.string.test_running_sub, st.restarts, dk.buzzklima.app.data.TestResult.STARTS)
+        else stringResource(R.string.widget_ends, fmtTime(st.endAt)),
     )
     val left = (st.endAt - now).coerceAtLeast(0) / 3_600_000.0
     Stage {
@@ -310,6 +316,134 @@ private fun ComparePanel(s: Settings, start: Long, end: Long) {
     }
 }
 
+/** Chargers nearby, only looked up when asked. Choosing one fills in the distance. */
+@Composable
+private fun ChargerSearch(s: Settings) {
+    val ctx = LocalContext.current
+    val w by Weather.flow.collectAsState()
+    val scope = rememberCoroutineScope()
+    var list by remember { mutableStateOf<List<dk.buzzklima.app.data.Charger>>(emptyList()) }
+    var status by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+
+    fun search(lat: Double, lon: Double, from: String) {
+        scope.launch {
+            try {
+                list = dk.buzzklima.app.data.Chargers.near(lat, lon)
+                status = if (list.isEmpty()) ctx.getString(R.string.chargers_none) else from
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e
+            } catch (e: Exception) {
+                dk.buzzklima.app.data.RunLog.add("Charger search failed: ${e.message}")
+                status = ctx.getString(R.string.chargers_failed)
+            }
+            busy = false
+        }
+    }
+    /** Without a position, the car's town is the next best thing. */
+    fun fromTown() {
+        val lat = w.lat; val lon = w.lon
+        if (lat != null && lon != null) search(lat, lon, ctx.getString(R.string.chargers_from_town, w.place))
+        else { busy = false; status = ctx.getString(R.string.spot_no_position) }
+    }
+    fun go() {
+        busy = true; status = ctx.getString(R.string.spot_finding); list = emptyList()
+        locate(ctx) { l -> if (l != null) search(l.latitude, l.longitude, ctx.getString(R.string.chargers_estimate)) else fromTown() }
+    }
+    val perms = arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION)
+    val ask = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()
+    ) { r -> if (r.values.any { it }) go() else { busy = true; list = emptyList(); fromTown() } }
+
+    ChargerList(list, s.chargerKm)
+    Spacer(Modifier.height(10.dp))
+    OutlineButton(stringResource(if (busy) R.string.checking else R.string.chargers_find), Modifier.fillMaxWidth()) {
+        if (busy) return@OutlineButton
+        if (perms.any { ctx.checkSelfPermission(it) == android.content.pm.PackageManager.PERMISSION_GRANTED }) go() else ask.launch(perms)
+    }
+    Hint(status ?: stringResource(R.string.chargers_privacy), Modifier.padding(top = 8.dp))
+}
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+fun ChargerList(list: List<dk.buzzklima.app.data.Charger>, chosenKm: Int) {
+    val ctx = LocalContext.current
+    if (list.isEmpty()) return
+    Spacer(Modifier.height(6.dp))
+    list.forEach { c ->
+        val name = c.name.ifBlank { stringResource(R.string.chargers_unnamed) }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).combinedClickable { SettingsStore.update { it.copy(chargerKm = c.km) } }.padding(vertical = 9.dp)) {
+                Text(name, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    style = T.body.copy(fontWeight = FontWeight.Medium, color = if (c.km == chosenKm) C.Accent else C.Text))
+                Hint(listOfNotNull(stringResource(R.string.chargers_km, c.km), if (c.kw > 0) "${c.kw} kW" else null,
+                    if (c.ccs) stringResource(R.string.chargers_fast) else null).joinToString(" · "))
+            }
+            TextButton({ openMap(ctx, c.lat, c.lon, name) }) { Text(stringResource(R.string.chargers_map), color = C.Muted) }
+        }
+    }
+    Hint(stringResource(R.string.chargers_credit), Modifier.padding(top = 4.dp))
+}
+
+/** "The night used 24 %. 48 % left, enough for the 40 km to a charger. 19 starts, all confirmed." */
+fun reportText(ctx: android.content.Context, r: dk.buzzklima.app.data.NightReport): String = listOf(
+    ctx.getString(R.string.sum_used, r.used, r.left),
+    ctx.getString(if (r.reaches) R.string.sum_reaches else R.string.sum_short, SettingsStore.value.chargerKm),
+).joinToString(" ")
+
+/** How last night went. Shown until it is closed, or for 18 hours. */
+@Composable
+private fun SummaryPanel(s: Settings) {
+    val ctx = LocalContext.current
+    val st by SessionStore.flow.collectAsState()
+    val r = dk.buzzklima.app.data.NightReport.from(st, s.chargerKm) ?: return
+    if (st.summarySeen || System.currentTimeMillis() - st.endedAt > 18 * 3_600_000L) return
+    SectionCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.sum_title), style = T.heading, modifier = Modifier.weight(1f))
+            TextButton({ SessionStore.update { it.copy(summarySeen = true) } }) { Text(stringResource(R.string.close), color = C.Muted) }
+        }
+        Text(reportText(ctx, r), style = T.body.copy(color = if (r.reaches) C.Text else C.Red))
+        Divider()
+        PanelRow(stringResource(R.string.sum_ran)) { Text("${fmtTime(st.startAt)} – ${fmtTime(st.endedAt)}", style = T.numberSmall) }
+        PanelRow(stringResource(R.string.sum_starts)) {
+            Text("${r.starts}", style = T.numberSmall)
+            if (r.failures > 0) Text("  " + stringResource(R.string.errors_n, r.failures), style = T.small.copy(color = C.Red))
+        }
+        if (st.stopReason.isNotBlank()) Hint(st.stopReason, Modifier.padding(top = 4.dp))
+    }
+}
+
+/** The one-hour rehearsal, its last result, and a way to hear the alarm. */
+@Composable
+fun TestPanel() {
+    val ctx = LocalContext.current
+    val r by dk.buzzklima.app.data.TestStore.flow.collectAsState()
+    val st by SessionStore.flow.collectAsState()
+    val res = r
+    SectionCard {
+        Text(stringResource(when { res == null -> R.string.test_title; res.passed -> R.string.test_passed; else -> R.string.test_failed }),
+            style = T.heading.copy(color = when { res == null -> C.Text; res.passed -> C.Green; else -> C.Red }))
+        Hint(when {
+            res == null -> stringResource(R.string.test_about)
+            res.passed -> stringResource(if (res.failures == 0) R.string.test_ok_clean else R.string.test_ok_retries, res.failures) +
+                (if (res.batteryRead) "" else " " + stringResource(R.string.test_no_battery))
+            else -> stringResource(R.string.test_bad, res.starts, dk.buzzklima.app.data.TestResult.STARTS, res.reason)
+        }, Modifier.padding(top = 4.dp))
+        Spacer(Modifier.height(12.dp))
+        if (!st.active) {
+            OutlineButton(stringResource(if (res == null) R.string.test_start else R.string.test_again), Modifier.fillMaxWidth(), C.Accent) {
+                CamperService.send(ctx, CamperService.ACTION_TEST)
+                ctx.startActivity(Intent(ctx, NightActivity::class.java))
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlineButton(stringResource(R.string.test_alarm), Modifier.weight(1f)) { CamperService.send(ctx, CamperService.ACTION_TEST_ALARM) }
+            if (res != null && !res.passed) OutlineButton(stringResource(R.string.share_log), Modifier.weight(1f)) { shareLog(ctx) }
+        }
+    }
+}
+
 /** The drive to a charger decides how low the battery may go. */
 @Composable
 private fun ChargerPanel(s: Settings) {
@@ -324,6 +458,7 @@ private fun ChargerPanel(s: Settings) {
                 minusEnabled = s.chargerKm > 0, plusEnabled = s.chargerKm < 200)
         }
         Hint(stringResource(R.string.charger_need, need), Modifier.padding(top = 8.dp))
+        ChargerSearch(s)
         // Never lowered from here: only offered when the guard would leave too little for the drive.
         val fit = (need + 4) / 5 * 5
         if (CLIMATE && s.batteryGuardEnabled && s.batteryLimit < need && fit <= 90) {

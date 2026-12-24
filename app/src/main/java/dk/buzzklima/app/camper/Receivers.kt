@@ -20,6 +20,7 @@ class AlarmReceiver : BroadcastReceiver() {
  */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
+        Evening.schedule(ctx)
         val st = SessionStore.value
         if (!st.active) return
         RunLog.add("Phone restarted during a session — resuming")

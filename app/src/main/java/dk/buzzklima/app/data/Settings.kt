@@ -34,6 +34,7 @@ data class Settings(
     val weatherEnabled: Boolean = true,
     val weatherPlace: String = "",       // blank = use the town shown in the VW app
     val chargerKm: Int = 40,              // usual drive to a charger
+    val eveningCheck: Boolean = false,    // warn at 18:00 when the night looks too cold
     val longVan: Boolean = false,
     val levelX: Double = 0.0,             // tilt reading that counts as level
     val levelY: Double = 0.0,
@@ -131,6 +132,7 @@ object SettingsStore {
                 weatherEnabled = prefs.getBoolean("weatherEnabled", d.weatherEnabled),
                 weatherPlace = prefs.getString("weatherPlace", d.weatherPlace) ?: "",
                 chargerKm = prefs.getInt("chargerKm", d.chargerKm),
+                eveningCheck = prefs.getBoolean("eveningCheck", d.eveningCheck),
                 longVan = prefs.getBoolean("longVan", d.longVan),
                 levelX = prefs.getFloat("levelX", 0f).toDouble(),
                 levelY = prefs.getFloat("levelY", 0f).toDouble(),
@@ -172,6 +174,7 @@ object SettingsStore {
             .putBoolean("weatherEnabled", s.weatherEnabled)
             .putString("weatherPlace", s.weatherPlace)
             .putInt("chargerKm", s.chargerKm)
+            .putBoolean("eveningCheck", s.eveningCheck)
             .putBoolean("longVan", s.longVan)
             .putFloat("levelX", s.levelX.toFloat())
             .putFloat("levelY", s.levelY.toFloat())

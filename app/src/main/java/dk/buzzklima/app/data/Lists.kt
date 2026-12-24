@@ -41,7 +41,8 @@ object PackStore {
     }
 }
 
-data class Spot(val name: String, val lat: Double, val lon: Double, val at: Long)
+/** [photo] is a file name in the app's own folder, or empty. [stars] 0 means not rated. */
+data class Spot(val name: String, val lat: Double, val lon: Double, val at: Long, val stars: Int = 0, val note: String = "", val photo: String = "")
 
 /** Saved camp spots. Positions never leave the phone. */
 object SpotStore {
@@ -49,11 +50,30 @@ object SpotStore {
     private val _flow = MutableStateFlow<List<Spot>>(emptyList())
     val flow: StateFlow<List<Spot>> get() = _flow
 
+    private lateinit var dir: java.io.File
+
+    fun photo(s: Spot): java.io.File? = s.photo.takeIf { it.isNotEmpty() }?.let { java.io.File(dir, it) }?.takeIf { it.exists() }
+
+    /** A smaller copy, without the position and other details cameras put in photo files. Null if it can't be read. */
+    fun importPhoto(ctx: Context, uri: android.net.Uri): String? = try {
+        val bmp = android.graphics.ImageDecoder.decodeBitmap(android.graphics.ImageDecoder.createSource(ctx.contentResolver, uri)) { d, info, _ ->
+            val scale = 1280f / maxOf(info.size.width, info.size.height)
+            if (scale < 1) d.setTargetSize((info.size.width * scale).toInt().coerceAtLeast(1), (info.size.height * scale).toInt().coerceAtLeast(1))
+            d.allocator = android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE
+        }
+        val name = "${System.currentTimeMillis()}.jpg"
+        dir.mkdirs()
+        java.io.File(dir, name).outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, it) }
+        name
+    } catch (e: Exception) { null }
+
     fun init(ctx: Context) {
+        dir = java.io.File(ctx.filesDir, "spots")
         prefs = ctx.getSharedPreferences("spots", Context.MODE_PRIVATE)
         _flow.value = try {
             val a = JSONArray(prefs.getString("items", "[]"))
-            (0 until a.length()).map { i -> a.getJSONObject(i).let { Spot(it.getString("n"), it.getDouble("lat"), it.getDouble("lon"), it.getLong("at")) } }
+            (0 until a.length()).map { i -> a.getJSONObject(i).let { Spot(it.getString("n"), it.getDouble("lat"), it.getDouble("lon"), it.getLong("at"),
+                it.optInt("st"), it.optString("no"), it.optString("ph")) } }
         } catch (e: Exception) { emptyList() }
     }
 
@@ -61,7 +81,11 @@ object SpotStore {
     fun update(block: (List<Spot>) -> List<Spot>) {
         val l = block(_flow.value).take(200)
         _flow.value = l
-        val a = JSONArray(); l.forEach { a.put(JSONObject().put("n", it.name).put("lat", it.lat).put("lon", it.lon).put("at", it.at)) }
+        val a = JSONArray(); l.forEach { a.put(JSONObject().put("n", it.name).put("lat", it.lat).put("lon", it.lon).put("at", it.at)
+            .put("st", it.stars).put("no", it.note).put("ph", it.photo)) }
+        // Photos nobody points at any more.
+        val used = l.map { it.photo }.toSet()
+        dir.listFiles()?.filter { it.name !in used && System.currentTimeMillis() - it.lastModified() > 60_000 }?.forEach { it.delete() }
         prefs.edit().putString("items", a.toString()).apply()
     }
 }

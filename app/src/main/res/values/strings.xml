@@ -98,7 +98,7 @@
     <string name="labels_never">Never press buttons containing</string>
     <string name="reset_defaults">Reset to defaults</string>
     <string name="sec_about">About</string>
-    <string name="about_text">Unofficial hobby project, not from Volkswagen. No VW login, no own server, no tracking. The app uses the internet for two things only: the weather forecast (the car\'s town name is sent to Open-Meteo.com, can be turned off under Weather) and checking GitHub for new versions. Everything else stays on your phone. It works by pressing buttons in the Volkswagen app for you, and checks the VW app\'s screen after every press to confirm the climate is really running.</string>
+    <string name="about_text">Unofficial hobby project, not from Volkswagen. No VW login, no own server, no tracking. The app uses the internet for three things only: the weather forecast (the car\'s town name is sent to Open-Meteo.com, can be turned off under Weather), checking GitHub for new versions, and finding chargers when you ask (your rounded position is sent to OpenStreetMap\'s search service). Everything else stays on your phone. It works by pressing buttons in the Volkswagen app for you, and checks the VW app\'s screen after every press to confirm the climate is really running.</string>
 
     <!-- Setup -->
     <string name="setup_title">Get ready</string>
@@ -268,7 +268,7 @@
     <string name="setup_steps_left">Finish setup first – %1$d left</string>
     <string name="welcome_title">Welcome to Buzz Klima</string>
     <string name="welcome_sub">Five quick steps, then the app can keep the climate running all night.</string>
-    <string name="welcome_footer">Unofficial app, not from Volkswagen. Nothing leaves your phone except the town name for the weather forecast.</string>
+    <string name="welcome_footer">Unofficial app, not from Volkswagen. Nothing leaves your phone except the town name for the weather forecast, and your rounded position if you search for chargers.</string>
 
     <!-- Spot, Pack and the battery answer (from Buzz Camp) -->
     <string name="app_name_lite">Buzz Klima Lite</string>
@@ -376,5 +376,50 @@
     <string name="pk_trash">Rubbish bags</string>
     <string name="pk_aid">First-aid kit</string>
     <string name="pk_paper">Toilet paper</string>
-    <string name="about_text_lite">Unofficial hobby project, not from Volkswagen. This Lite version can\'t control the climate: that needs the full Buzz Klima. No VW login, no own server, no tracking. The internet is used for the weather forecast (only the town name is sent to Open-Meteo.com) and to check GitHub for new versions. Everything else stays on your phone.</string>
+    <string name="about_text_lite">Unofficial hobby project, not from Volkswagen. This Lite version can\'t control the climate: that needs the full Buzz Klima. No VW login, no own server, no tracking. The internet is used for the weather forecast (only the town name is sent to Open-Meteo.com), to check GitHub for new versions, and to find chargers when you ask (your rounded position is sent to OpenStreetMap\'s search service). Everything else stays on your phone.</string>
+
+    <string name="reason_test_done">Test finished</string>
+    <string name="test_running_sub">Test night: %1$d of %2$d starts confirmed</string>
+    <string name="test_title">Try it before the first night</string>
+    <string name="test_about">A one-hour test: the app starts the climate and restarts it twice in the VW app, then tells you if it worked. Keep the phone unlocked and charging.</string>
+    <string name="test_passed">The test night worked</string>
+    <string name="test_failed">The test night did not work</string>
+    <string name="test_ok_clean">All three starts were confirmed in the VW app at the first try.</string>
+    <string name="test_ok_retries">All three starts were confirmed, after %1$d failed tries.</string>
+    <string name="test_no_battery">But the battery level could not be read, so the battery guard will not work.</string>
+    <string name="test_bad">%1$d of %2$d starts were confirmed. Last problem: %3$s</string>
+    <string name="test_start">Start the test (about 1 hour)</string>
+    <string name="test_again">Run the test again</string>
+    <string name="test_alarm">Hear the alarm</string>
+    <string name="alarm_test">This is only a test of the alarm.</string>
+    <string name="warn_short">The night is using more battery than planned. The battery guard will stop the climate around %1$s, at %2$d\u00a0%%.</string>
+    <string name="sum_title">Last night</string>
+    <string name="sum_used">The night used %1$d\u00a0%%, and %2$d\u00a0%% was left at the last check.</string>
+    <string name="sum_reaches">That is enough for the %1$d\u00a0km to a charger.</string>
+    <string name="sum_short">That may not be enough for the %1$d\u00a0km to a charger.</string>
+    <string name="sum_ran">Camper mode</string>
+    <string name="sum_starts">Confirmed starts</string>
+    <string name="evening_toggle">Evening warning</string>
+    <string name="evening_toggle_sub">At 18:00: a notification if tonight looks too cold for the battery. Needs a battery check from the last 24 hours.</string>
+    <string name="evening_title">Tonight could be too cold for the battery</string>
+    <string name="evening_text">Down to %1$d° tonight. About %2$d\u00a0%% left by morning, based on %3$d\u00a0%% at %4$s.</string>
+    <string name="chargers_find">Find chargers near me</string>
+    <string name="chargers_privacy">Sends your position, rounded to about 100 m, to OpenStreetMap\'s search service.</string>
+    <string name="chargers_estimate">Tap one to use its distance. The drive is an estimate, and the map can be out of date.</string>
+    <string name="chargers_from_town">Searched around %1$s, because your position was not available. Tap one to use its distance.</string>
+    <string name="chargers_none">No chargers found within 50 km.</string>
+    <string name="chargers_failed">Could not search right now. Check the connection and try again later.</string>
+    <string name="chargers_unnamed">Charger</string>
+    <string name="chargers_km">about %1$d\u00a0km</string>
+    <string name="chargers_fast">fast charger (CCS)</string>
+    <string name="chargers_map">Map</string>
+    <string name="chargers_credit">© OpenStreetMap contributors</string>
+    <string name="spot_photo_of">Photo of %1$s</string>
+    <string name="spot_stars">%1$d of 5 stars</string>
+    <string name="spot_note">Quiet? Flat? Toilet nearby?</string>
+    <string name="spot_add_photo">Add photo</string>
+    <string name="spot_change_photo">New photo</string>
+    <string name="spot_map">Open map</string>
+    <string name="spot_photo_failed">That photo could not be read.</string>
+    <string name="spot_delete_sure">Tap again to delete the spot</string>
 </resources>

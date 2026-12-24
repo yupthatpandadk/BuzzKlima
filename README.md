@@ -10,7 +10,8 @@ Android 11+. English and Danish (follows the phone's language).
 |---|---|---|
 | Keeps the climate running | Yes | No |
 | Battery | Read from the VW app | Typed in |
-| Forecast, charger check, level tool, sun and moon, spots, packing list | Yes | Yes |
+| Forecast, charger search, level tool, sun and moon, spots, packing list | Yes | Yes |
+| Test night, morning summary, evening warning | Yes | No |
 | Accessibility access | Needed | Not in the app at all |
 | Install by opening the file on the phone | Blocked by Google Play Protect | Yes |
 
@@ -41,7 +42,10 @@ Lite is a separate app (`dk.buzzklima.app.lite`), so both can be installed.
 | Car status (battery, range, town) from the VW app | `data/CarStatus.kt` |
 | Weather forecast (Open-Meteo) | `data/Weather.kt` |
 | Charger check, nights left, sun and moon, levelling (tested in `src/test`) | `data/Camp.kt` |
-| Packing list and camp spots | `data/Lists.kt` |
+| Packing list and camp spots (rating, note, photo) | `data/Lists.kt` |
+| One-hour test: one start and two restarts | `data/TestNight.kt`, `camper/CamperService.kt` |
+| 18:00 warning when the night looks too cold (off by default) | `camper/Evening.kt` |
+| Charger search (OpenStreetMap, only when tapped) | `data/Chargers.kt` |
 | Screens | `ui/` (Home, Spot, Pack, Settings, Statistics, Night screen, Alarm) |
 
 Each restart: open VW app → find climate → press **Stop** → wait until the VW app
@@ -57,8 +61,10 @@ The app checks that repo's latest release and offers the download. This needs th
 
 ## Safety
 
-- **Location** is only asked for when a camp spot is saved, and the position stays on the phone.
-- **Almost no internet.** The only network use is the weather forecast from Open-Meteo.com (free for
+- **Location** is only asked for when a camp spot is saved (stays on the phone) or chargers are searched for
+  (rounded to about 100 m and sent to the public Overpass service). That service is for small apps, roughly 100
+  searches a day for all users together, so replace it before the app gets many users.
+- **Almost no internet.** Apart from the update check and the charger search, the only network use is the weather forecast from Open-Meteo.com (free for
   non-commercial use, CC BY 4.0 – credited in the app). Only the car's town name is sent. Can be turned off
   under Settings → Weather. No VW login, no own server, no tracking.
 - The accessibility service is narrowed to the VW app, only acts while a restart it

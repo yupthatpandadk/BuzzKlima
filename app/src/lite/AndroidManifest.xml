@@ -19,5 +19,6 @@
         <receiver android:name="dk.buzzklima.app.surfaces.BuzzWidget" tools:node="remove" />
         <receiver android:name="dk.buzzklima.app.camper.AlarmReceiver" tools:node="remove" />
         <receiver android:name="dk.buzzklima.app.camper.BootReceiver" tools:node="remove" />
+        <receiver android:name="dk.buzzklima.app.camper.EveningReceiver" tools:node="remove" />
     </application>
 </manifest>

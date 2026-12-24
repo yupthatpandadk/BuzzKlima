@@ -158,7 +158,8 @@ private fun NightScreen(askStop: Boolean = false, onAskStopShown: () -> Unit = {
             Spacer(Modifier.height(8.dp))
 
             val (dotColor, status) = when {
-                !st.active -> C.Muted to (st.stopReason.ifBlank { stringResource(R.string.camper_off) })
+                !st.active -> C.Muted to (dk.buzzklima.app.data.NightReport.from(st, s.chargerKm)?.let { reportText(ctx, it) }
+                    ?: st.stopReason.ifBlank { stringResource(R.string.camper_off) })
                 st.phase == Phase.WAITING -> C.Muted to stringResource(R.string.status_waiting, fmtTime(st.startAt))
                 st.phase == Phase.RUNNING -> C.Accent to stringResource(R.string.status_running, fmtTime(st.lastConfirmedStartAt))
                 st.phase == Phase.RESTARTING -> C.Accent to stringResource(R.string.status_restarting)
