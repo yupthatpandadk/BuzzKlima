@@ -226,7 +226,7 @@ private fun TonightTop(s: Settings, start: Long, end: Long) {
     }
     Stage {
         NightStrip(
-            start = start, end = end, intervalMin = if (CLIMATE) s.intervalMin else 24 * 60,
+            start = start, end = end, intervalMin = if (CLIMATE) s.intervalMin else 0,
             night = if (CLIMATE) nightBand(s, start, end) else null, nightDrop = s.nightDrop,
             batteryStart = car.battery.takeIf { it >= 0 }, batteryEnd = night?.end,
             guardLimit = guard, now = null,
@@ -517,7 +517,7 @@ private fun CarPanel(canCheck: Boolean) {
             if (car.range >= 0) Text("${car.range} km", style = T.numberSmall.copy(color = C.Muted), modifier = Modifier.padding(bottom = 4.dp))
         }
         Spacer(Modifier.height(8.dp))
-        BatteryBar(car.battery, if (s.batteryGuardEnabled) s.batteryLimit else null)
+        BatteryBar(car.battery, if (CLIMATE && s.batteryGuardEnabled) s.batteryLimit else null)
 
         Divider()
         val hasWeather = s.weatherEnabled && w.valid

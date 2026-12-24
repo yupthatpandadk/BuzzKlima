@@ -54,7 +54,8 @@ fun NightStrip(
 ) {
     val span = (end - start).coerceAtLeast(1L).toFloat()
     fun frac(t: Long) = ((t - start) / span).coerceIn(0f, 1f)
-    val restarts = generateSequence(start) { it + intervalMin * 60_000L }.takeWhile { it < end - 2 * 60_000L }.toList()
+    // intervalMin 0 = this app doesn't restart anything (Lite)
+    val restarts = if (intervalMin <= 0) emptyList() else generateSequence(start) { it + intervalMin * 60_000L }.takeWhile { it < end - 2 * 60_000L }.toList()
     val accent = C.Accent.copy(alpha = dim)
     val muted = C.Muted.copy(alpha = dim)
 
@@ -90,7 +91,7 @@ fun NightStrip(
         }
         Spacer(Modifier.height(6.dp))
         Row(Modifier.fillMaxWidth()) {
-            Hint(stringResource(R.string.strip_restarts, restarts.size, intervalMin))
+            if (intervalMin > 0) Hint(stringResource(R.string.strip_restarts, restarts.size, intervalMin))
             Spacer(Modifier.weight(1f))
             if (night != null) Hint(stringResource(R.string.strip_night, nightDrop, fmtTime(night.first)), color = C.Accent.copy(alpha = 0.8f * dim))
         }
