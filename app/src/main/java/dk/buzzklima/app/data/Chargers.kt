@@ -20,7 +20,7 @@ data class Charger(val name: String, val lat: Double, val lon: Double, val km: I
 /**
  * Chargers from OpenStreetMap, through the public Overpass service.
  *
- * PRIVACY: only runs when the user taps the button, and sends the position rounded to about 100 m.
+ * PRIVACY: only runs when the user taps a search button, and sends the position rounded to about 100 m.
  * FAIR USE: the public service is meant for small apps (roughly 100 searches a day for all users
  * together). A widely used version of this app needs its own server or a paid service.
  */
@@ -39,6 +39,10 @@ object Chargers {
     suspend fun near(lat: Double, lon: Double): List<Charger> = withContext(Dispatchers.IO) {
         parse(fetch(query(lat, lon, 15)), lat, lon).ifEmpty { parse(fetch(query(lat, lon, 50)), lat, lon) }
     }
+
+    /** Everything around a place on the map; distances are from where the user is. */
+    suspend fun around(lat: Double, lon: Double, fromLat: Double, fromLon: Double): List<Charger> =
+        withContext(Dispatchers.IO) { parse(fetch(query(lat, lon, 15)), fromLat, fromLon) }
 
     private fun fetch(q: String): String {
         val c = URL(URL_API).openConnection() as HttpURLConnection
@@ -68,7 +72,7 @@ object Chargers {
         (if (watts || n > 1000) n / 1000 else n).toInt()
     }.filter { it in 1..1000 }.maxOrNull() ?: 0
 
-    fun parse(json: String, lat: Double, lon: Double, max: Int = 5): List<Charger> {
+    fun parse(json: String, lat: Double, lon: Double, max: Int = 80): List<Charger> {
         val a = JSONObject(json).optJSONArray("elements") ?: return emptyList()
         val all = (0 until a.length()).mapNotNull { i ->
             val e = a.getJSONObject(i)

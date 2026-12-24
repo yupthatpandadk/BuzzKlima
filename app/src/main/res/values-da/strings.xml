@@ -94,7 +94,7 @@
     <string name="labels_never">Tryk aldrig på knapper, der indeholder</string>
     <string name="reset_defaults">Nulstil til standard</string>
     <string name="sec_about">Om</string>
-    <string name="about_text">Uofficielt hobbyprojekt, ikke fra Volkswagen. Intet VW-login, ingen egen server, ingen sporing. Appen bruger kun internettet til tre ting: vejrudsigten (bilens bynavn sendes til Open-Meteo.com, kan slås fra under Vejr), at tjekke GitHub for nye versioner og at finde ladere, når du beder om det (din afrundede position sendes til OpenStreetMaps søgetjeneste). Alt andet bliver på din telefon. Den virker ved at trykke på knapper i Volkswagen-appen for dig og tjekker VW-appens skærm efter hvert tryk, så den ved, at klimaet faktisk kører.</string>
+    <string name="about_text">Uofficielt hobbyprojekt, ikke fra Volkswagen. Intet VW-login, ingen egen server, ingen sporing. Appen bruger kun internettet til tre ting: vejrudsigten (bilens bynavn sendes til Open-Meteo.com, kan slås fra under Vejr), at tjekke GitHub for nye versioner og at finde ladere, når du beder om det (din afrundede position sendes til OpenStreetMaps søgetjeneste, og kortbillederne hentes fra OpenStreetMap). Alt andet bliver på din telefon. Den virker ved at trykke på knapper i Volkswagen-appen for dig og tjekker VW-appens skærm efter hvert tryk, så den ved, at klimaet faktisk kører.</string>
 
     <string name="setup_title">Gør klar</string>
     <string name="setup_sub">Fem hurtige trin. Hvert trin gør natten mere sikker.</string>
@@ -368,7 +368,7 @@
     <string name="pk_trash">Affaldsposer</string>
     <string name="pk_aid">Førstehjælpskasse</string>
     <string name="pk_paper">Toiletpapir</string>
-    <string name="about_text_lite">Uofficielt hobbyprojekt, ikke fra Volkswagen. Denne Lite-version kan ikke styre klimaet: det kræver den fulde Buzz Klima. Intet VW-login, ingen egen server, ingen sporing. Internettet bruges til vejrudsigten (kun bynavnet sendes til Open-Meteo.com), til at tjekke GitHub for nye versioner og til at finde ladere, når du beder om det (din afrundede position sendes til OpenStreetMaps søgetjeneste). Alt andet bliver på din telefon.</string>
+    <string name="about_text_lite">Uofficielt hobbyprojekt, ikke fra Volkswagen. Denne Lite-version kan ikke styre klimaet: det kræver den fulde Buzz Klima. Intet VW-login, ingen egen server, ingen sporing. Internettet bruges til vejrudsigten (kun bynavnet sendes til Open-Meteo.com), til at tjekke GitHub for nye versioner og til at finde ladere, når du beder om det (din afrundede position sendes til OpenStreetMaps søgetjeneste, og kortbillederne hentes fra OpenStreetMap). Alt andet bliver på din telefon.</string>
 
     <string name="reason_test_done">Testen er færdig</string>
     <string name="test_running_sub">Testnat: %1$d af %2$d starter bekræftet</string>
@@ -396,7 +396,7 @@
     <string name="evening_title">Natten kan blive for kold til batteriet</string>
     <string name="evening_text">Ned til %1$d° i nat. Ca. %2$d\u00a0%% tilbage i morgen, ud fra %3$d\u00a0%% kl. %4$s.</string>
     <string name="chargers_find">Find ladere i nærheden</string>
-    <string name="chargers_privacy">Sender din position, afrundet til ca. 100 m, til OpenStreetMaps søgetjeneste.</string>
+    <string name="chargers_privacy">Sender din position, afrundet til ca. 100 m, til OpenStreetMaps søgetjeneste og henter et kort over området.</string>
     <string name="chargers_estimate">Tryk på en for at bruge afstanden. Køreturen er et skøn, og kortet kan være forældet.</string>
     <string name="chargers_from_town">Søgt omkring %1$s, fordi din position ikke var tilgængelig. Tryk på en for at bruge afstanden.</string>
     <string name="chargers_none">Ingen ladere fundet inden for 50 km.</string>
@@ -404,7 +404,6 @@
     <string name="chargers_unnamed">Lader</string>
     <string name="chargers_km">ca. %1$d\u00a0km</string>
     <string name="chargers_fast">lynlader (CCS)</string>
-    <string name="chargers_map">Kort</string>
     <string name="chargers_credit">© OpenStreetMaps bidragydere</string>
     <string name="spot_photo_of">Billede af %1$s</string>
     <string name="spot_stars">%1$d af 5 stjerner</string>
@@ -414,4 +413,13 @@
     <string name="spot_map">Åbn kort</string>
     <string name="spot_photo_failed">Billedet kunne ikke læses.</string>
     <string name="spot_delete_sure">Tryk igen for at slette pladsen</string>
+    <string name="map_open">Åbn kortet</string>
+    <string name="map_title">Ladere</string>
+    <string name="map_legend">Gul er hurtig. Tallet er kW.</string>
+    <string name="map_desc">Kort med %1$d ladere</string>
+    <string name="map_hint">Tryk på en lader for at se den. Træk for at flytte, knib for at zoome.</string>
+    <string name="map_search_here">Søg her</string>
+    <string name="map_none_here">Ingen ladere fundet her.</string>
+    <string name="map_drive">Kør dertil</string>
+    <string name="map_use">Brug afstanden</string>
 </resources>

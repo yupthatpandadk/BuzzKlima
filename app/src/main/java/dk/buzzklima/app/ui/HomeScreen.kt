@@ -325,11 +325,14 @@ private fun ChargerSearch(s: Settings) {
     var list by remember { mutableStateOf<List<dk.buzzklima.app.data.Charger>>(emptyList()) }
     var status by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var me by remember { mutableStateOf<Pair<Double, Double>?>(null) }
+    var showMap by remember { mutableStateOf(false) }
 
     fun search(lat: Double, lon: Double, from: String) {
         scope.launch {
             try {
                 list = dk.buzzklima.app.data.Chargers.near(lat, lon)
+                me = lat to lon
                 status = if (list.isEmpty()) ctx.getString(R.string.chargers_none) else from
             } catch (e: kotlinx.coroutines.CancellationException) { throw e
             } catch (e: Exception) {
@@ -354,7 +357,13 @@ private fun ChargerSearch(s: Settings) {
         androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()
     ) { r -> if (r.values.any { it }) go() else { busy = true; list = emptyList(); fromTown() } }
 
-    ChargerList(list, s.chargerKm)
+    val here = me
+    if (list.isNotEmpty() && here != null) {
+        Spacer(Modifier.height(12.dp))
+        ChargerMapCard(list, here) { showMap = true }
+        if (showMap) ChargerMapDialog(list, here) { showMap = false }
+    }
+    ChargerList(list.take(5), s.chargerKm)
     Spacer(Modifier.height(10.dp))
     OutlineButton(stringResource(if (busy) R.string.checking else R.string.chargers_find), Modifier.fillMaxWidth()) {
         if (busy) return@OutlineButton
@@ -375,10 +384,9 @@ fun ChargerList(list: List<dk.buzzklima.app.data.Charger>, chosenKm: Int) {
             Column(Modifier.weight(1f).combinedClickable { SettingsStore.update { it.copy(chargerKm = c.km) } }.padding(vertical = 9.dp)) {
                 Text(name, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     style = T.body.copy(fontWeight = FontWeight.Medium, color = if (c.km == chosenKm) C.Accent else C.Text))
-                Hint(listOfNotNull(stringResource(R.string.chargers_km, c.km), if (c.kw > 0) "${c.kw} kW" else null,
-                    if (c.ccs) stringResource(R.string.chargers_fast) else null).joinToString(" · "))
+                Hint(chargerFacts(c))
             }
-            TextButton({ openMap(ctx, c.lat, c.lon, name) }) { Text(stringResource(R.string.chargers_map), color = C.Muted) }
+            TextButton({ openMap(ctx, c.lat, c.lon, name) }) { Text(stringResource(R.string.map_drive), color = C.Muted) }
         }
     }
     Hint(stringResource(R.string.chargers_credit), Modifier.padding(top = 4.dp))

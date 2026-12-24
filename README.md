@@ -46,6 +46,7 @@ Lite is a separate app (`dk.buzzklima.app.lite`), so both can be installed.
 | One-hour test: one start and two restarts | `data/TestNight.kt`, `camper/CamperService.kt` |
 | 18:00 warning when the night looks too cold (off by default) | `camper/Evening.kt` |
 | Charger search (OpenStreetMap, only when tapped) | `data/Chargers.kt` |
+| Charger map, no map library | `ui/ChargerMap.kt`, `data/Tiles.kt` |
 | Screens | `ui/` (Home, Spot, Pack, Settings, Statistics, Night screen, Alarm) |
 
 Each restart: open VW app → find climate → press **Stop** → wait until the VW app
@@ -64,6 +65,8 @@ The app checks that repo's latest release and offers the download. This needs th
 - **Location** is only asked for when a camp spot is saved (stays on the phone) or chargers are searched for
   (rounded to about 100 m and sent to the public Overpass service). That service is for small apps, roughly 100
   searches a day for all users together, so replace it before the app gets many users.
+  The map pictures come from OpenStreetMap's own server under its [tile usage policy](https://operations.osmfoundation.org/policies/tiles/)
+  and are kept on the phone for a week. Same limit: for many users, change `SERVER` in `data/Tiles.kt`.
 - **Almost no internet.** Apart from the update check and the charger search, the only network use is the weather forecast from Open-Meteo.com (free for
   non-commercial use, CC BY 4.0 – credited in the app). Only the car's town name is sent. Can be turned off
   under Settings → Weather. No VW login, no own server, no tracking.

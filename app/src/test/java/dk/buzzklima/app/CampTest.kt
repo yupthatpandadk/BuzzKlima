@@ -82,6 +82,25 @@ class CampTest {
         assertTrue(c.parse("""{"elements":[]}""", 55.0, 12.0).isEmpty())
     }
 
+    @Test fun map() {
+        val tile = 256f
+        // Ringsted at zoom 12, worked out separately with the formula in the OpenStreetMap wiki
+        val c = dk.buzzklima.app.data.Camera(dk.buzzklima.app.data.Camera.x(11.79), dk.buzzklima.app.data.Camera.y(55.44), 12.0)
+        assertEquals(dk.buzzklima.app.data.Tile(12, 2182, 1286), dk.buzzklima.app.data.Tiles.visible(c, 10f, 10f, tile).first())
+        assertEquals(55.44, c.lat, 1e-9); assertEquals(11.79, c.lon, 1e-9)
+        // Dragging right shows what is further west; the point under the fingers stays put while zooming
+        assertTrue(c.moved(100f, 0f, tile).lon < c.lon)
+        fun lonAt(k: dk.buzzklima.app.data.Camera, px: Float) = (k.x + px / k.world(tile)) * 360 - 180
+        assertEquals(lonAt(c, 120f), lonAt(c.zoomed(1.7f, 120f, 40f, tile), 120f), 1e-9)
+        assertEquals(17.0, c.zoomed(1000f, 0f, 0f, tile).zoom, 0.0)
+        // Every point is inside the padded view, and one side is used fully
+        val pts = listOf(55.44 to 11.79, 55.50 to 11.90, 55.40 to 11.70)
+        val f = dk.buzzklima.app.data.Camera.fit(pts, 1000f, 600f, tile, 50f)
+        val off = pts.map { (la, lo) -> Math.abs(dk.buzzklima.app.data.Camera.x(lo) - f.x) * f.world(tile) to Math.abs(dk.buzzklima.app.data.Camera.y(la) - f.y) * f.world(tile) }
+        assertTrue(off.all { it.first <= 450.01 && it.second <= 250.01 }); assertTrue(off.any { it.first > 449 || it.second > 249 })
+        assertEquals(15.0, dk.buzzklima.app.data.Camera.fit(listOf(55.0 to 12.0), 1000f, 600f, tile, 50f).zoom, 0.0)
+    }
+
     @Test fun levelling() {
         // right side 2 degrees high: raise both left wheels 160 cm * sin 2
         val t = Tilt.from(Math.sin(Math.toRadians(2.0)), 0.0, Math.cos(Math.toRadians(2.0)), 0.0, 0.0, 2.99)

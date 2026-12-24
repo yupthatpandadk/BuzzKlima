@@ -98,7 +98,7 @@
     <string name="labels_never">Never press buttons containing</string>
     <string name="reset_defaults">Reset to defaults</string>
     <string name="sec_about">About</string>
-    <string name="about_text">Unofficial hobby project, not from Volkswagen. No VW login, no own server, no tracking. The app uses the internet for three things only: the weather forecast (the car\'s town name is sent to Open-Meteo.com, can be turned off under Weather), checking GitHub for new versions, and finding chargers when you ask (your rounded position is sent to OpenStreetMap\'s search service). Everything else stays on your phone. It works by pressing buttons in the Volkswagen app for you, and checks the VW app\'s screen after every press to confirm the climate is really running.</string>
+    <string name="about_text">Unofficial hobby project, not from Volkswagen. No VW login, no own server, no tracking. The app uses the internet for three things only: the weather forecast (the car\'s town name is sent to Open-Meteo.com, can be turned off under Weather), checking GitHub for new versions, and finding chargers when you ask (your rounded position is sent to OpenStreetMap\'s search service, and the map pictures come from OpenStreetMap). Everything else stays on your phone. It works by pressing buttons in the Volkswagen app for you, and checks the VW app\'s screen after every press to confirm the climate is really running.</string>
 
     <!-- Setup -->
     <string name="setup_title">Get ready</string>
@@ -376,7 +376,7 @@
     <string name="pk_trash">Rubbish bags</string>
     <string name="pk_aid">First-aid kit</string>
     <string name="pk_paper">Toilet paper</string>
-    <string name="about_text_lite">Unofficial hobby project, not from Volkswagen. This Lite version can\'t control the climate: that needs the full Buzz Klima. No VW login, no own server, no tracking. The internet is used for the weather forecast (only the town name is sent to Open-Meteo.com), to check GitHub for new versions, and to find chargers when you ask (your rounded position is sent to OpenStreetMap\'s search service). Everything else stays on your phone.</string>
+    <string name="about_text_lite">Unofficial hobby project, not from Volkswagen. This Lite version can\'t control the climate: that needs the full Buzz Klima. No VW login, no own server, no tracking. The internet is used for the weather forecast (only the town name is sent to Open-Meteo.com), to check GitHub for new versions, and to find chargers when you ask (your rounded position is sent to OpenStreetMap\'s search service, and the map pictures come from OpenStreetMap). Everything else stays on your phone.</string>
 
     <string name="reason_test_done">Test finished</string>
     <string name="test_running_sub">Test night: %1$d of %2$d starts confirmed</string>
@@ -404,7 +404,7 @@
     <string name="evening_title">Tonight could be too cold for the battery</string>
     <string name="evening_text">Down to %1$d° tonight. About %2$d\u00a0%% left by morning, based on %3$d\u00a0%% at %4$s.</string>
     <string name="chargers_find">Find chargers near me</string>
-    <string name="chargers_privacy">Sends your position, rounded to about 100 m, to OpenStreetMap\'s search service.</string>
+    <string name="chargers_privacy">Sends your position, rounded to about 100 m, to OpenStreetMap\'s search service, and loads a map of the area.</string>
     <string name="chargers_estimate">Tap one to use its distance. The drive is an estimate, and the map can be out of date.</string>
     <string name="chargers_from_town">Searched around %1$s, because your position was not available. Tap one to use its distance.</string>
     <string name="chargers_none">No chargers found within 50 km.</string>
@@ -412,7 +412,6 @@
     <string name="chargers_unnamed">Charger</string>
     <string name="chargers_km">about %1$d\u00a0km</string>
     <string name="chargers_fast">fast charger (CCS)</string>
-    <string name="chargers_map">Map</string>
     <string name="chargers_credit">© OpenStreetMap contributors</string>
     <string name="spot_photo_of">Photo of %1$s</string>
     <string name="spot_stars">%1$d of 5 stars</string>
@@ -422,4 +421,13 @@
     <string name="spot_map">Open map</string>
     <string name="spot_photo_failed">That photo could not be read.</string>
     <string name="spot_delete_sure">Tap again to delete the spot</string>
+    <string name="map_open">Open the map</string>
+    <string name="map_title">Chargers</string>
+    <string name="map_legend">Amber is fast. The number is kW.</string>
+    <string name="map_desc">Map with %1$d chargers</string>
+    <string name="map_hint">Tap a charger to see it. Drag to move, pinch to zoom.</string>
+    <string name="map_search_here">Search here</string>
+    <string name="map_none_here">No chargers found here.</string>
+    <string name="map_drive">Drive there</string>
+    <string name="map_use">Use distance</string>
 </resources>
