@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -24,6 +26,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.sp
+import dk.buzzklima.app.BuildConfig
 import dk.buzzklima.app.R
 import dk.buzzklima.app.automation.VwAccessibilityService
 import dk.buzzklima.app.data.SettingsStore
@@ -54,7 +58,7 @@ class MainActivity : ComponentActivity() {
                 val ready = rememberReady(settings.vwPackage)
                 // Setup gate: until every step is done, only the setup screen is shown
                 // (never while a session is running, so it can always be seen and stopped).
-                if (!ready.setupDone && !session.active) {
+                if (BuildConfig.CLIMATE && !ready.setupDone && !session.active) {
                     Scaffold(containerColor = C.Bg) { pad -> Box(Modifier.fillMaxSize().padding(pad)) { SetupGate(tick) } }
                     return@BuzzTheme
                 }
@@ -67,20 +71,27 @@ class MainActivity : ComponentActivity() {
                                 indicatorColor = C.Accent.copy(alpha = 0.12f),
                                 unselectedIconColor = C.Muted, unselectedTextColor = C.Muted,
                             )
-                            NavigationBarItem(tab == 0, { tab = 0 }, { Icon(Icons.Filled.Home, null) },
-                                label = { Text(stringResource(R.string.tab_camper)) }, colors = colors)
-                            NavigationBarItem(tab == 1, { tab = 1 }, { Icon(Icons.Filled.Settings, null) },
-                                label = { Text(stringResource(R.string.tab_settings)) }, colors = colors)
-                            NavigationBarItem(tab == 2, { tab = 2 }, { Icon(Icons.Filled.DateRange, null) },
-                                label = { Text(stringResource(R.string.tab_stats)) }, colors = colors)
+                            // Statistics come from nights with climate control, so Lite has none.
+                            listOfNotNull(
+                                Triple(0, Icons.Filled.Home, R.string.tab_camper),
+                                Triple(1, Icons.Filled.Place, R.string.tab_spot),
+                                Triple(2, Icons.Filled.CheckCircle, R.string.tab_pack),
+                                Triple(3, Icons.Filled.DateRange, R.string.tab_stats).takeIf { BuildConfig.CLIMATE },
+                                Triple(4, Icons.Filled.Settings, R.string.tab_settings),
+                            ).forEach { (i, icon, label) ->
+                                NavigationBarItem(tab == i, { tab = i }, { Icon(icon, null) },
+                                    label = { Text(stringResource(label), maxLines = 1, softWrap = false, fontSize = 11.sp) }, colors = colors)
+                            }
                         }
                     },
                 ) { pad ->
                     Box(Modifier.fillMaxSize().padding(pad)) {
                         when (tab) {
                             0 -> HomeScreen(tick)
-                            1 -> SettingsScreen(tick)
-                            else -> StatsScreen()
+                            1 -> SpotScreen()
+                            2 -> PackScreen()
+                            3 -> StatsScreen()
+                            else -> SettingsScreen(tick)
                         }
                     }
                 }

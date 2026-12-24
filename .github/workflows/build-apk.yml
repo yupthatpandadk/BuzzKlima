@@ -40,8 +40,9 @@ jobs:
           else
             echo "::warning::No release key secret set - APK is signed with a temporary key"
           fi
-          ./gradlew assembleRelease --stacktrace
-          cp app/build/outputs/apk/release/app-release.apk BuzzKlima.apk
+          ./gradlew testFullReleaseUnitTest assembleRelease --stacktrace
+          cp app/build/outputs/apk/full/release/app-full-release.apk BuzzKlima.apk
+          cp app/build/outputs/apk/lite/release/app-lite-release.apk BuzzKlima-Lite.apk
           rm -f "$RUNNER_TEMP/release.jks"
 
       # Puts the newest APK on the repo's Releases page so it can be downloaded on a phone.
@@ -54,8 +55,12 @@ jobs:
           make_latest: false
           body: |
             Build ${{ github.run_number }} from commit ${{ github.sha }}.
-            Install on Android 11+: download BuzzKlima.apk and allow installing from your browser.
-          files: BuzzKlima.apk
+            BuzzKlima-Lite.apk: no climate control, installs from your browser (Android 11+).
+            BuzzKlima.apk: with climate control. Google Play Protect blocks it when opened on the phone;
+            install it from a computer with "adb install BuzzKlima.apk".
+          files: |
+            BuzzKlima.apk
+            BuzzKlima-Lite.apk
 
       # ---- Public release repo: the app checks it for updates (code stays private) ----
       - name: Prepare release notes
@@ -73,6 +78,17 @@ jobs:
           name: Buzz Klima 1.0.${{ github.run_number }}
           body_path: notes.md
           files: BuzzKlima.apk
+          make_latest: true
+
+      # Added after BuzzKlima.apk on purpose: older versions of the app download the first APK they find.
+      - name: Add Lite to BuzzKlima-releases
+        if: env.HAS_RELEASES_TOKEN == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: yupthatpandadk/BuzzKlima-releases
+          token: ${{ secrets.RELEASES_TOKEN }}
+          tag_name: build-${{ env.VCODE }}
+          files: BuzzKlima-Lite.apk
           make_latest: true
 
       - name: Remind about the release token

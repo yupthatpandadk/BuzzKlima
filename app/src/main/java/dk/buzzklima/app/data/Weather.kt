@@ -24,6 +24,10 @@ data class WeatherData(
     val current: Double? = null,
     val times: List<Long> = emptyList(),
     val temps: List<Double> = emptyList(),
+    val rain: List<Int> = emptyList(),      // chance in percent, same hours as temps
+    val gusts: List<Double> = emptyList(),  // m/s
+    val lat: Double? = null,                // of the town, not of the phone
+    val lon: Double? = null,
 ) {
     val valid: Boolean get() = times.isNotEmpty() && times.size == temps.size
 
@@ -74,7 +78,7 @@ object Weather {
         val place = place().trim()
         if (place.isBlank()) return false
         val cur = _flow.value
-        if (!force && cur.place.equals(place, true) && System.currentTimeMillis() - cur.fetchedAt < MAX_AGE_MS) return true
+        if (!force && cur.place.equals(place, true) && System.currentTimeMillis() - cur.fetchedAt < MAX_AGE_MS && cur.lat != null) return true
         return try {
             val data = withContext(Dispatchers.IO) { fetch(place) }
             _flow.value = data
@@ -110,26 +114,33 @@ object Weather {
 
         val f = get(
             "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
-                "&hourly=temperature_2m&current=temperature_2m&timezone=auto&forecast_days=2"
+                "&hourly=temperature_2m,precipitation_probability,wind_gusts_10m&wind_speed_unit=ms&current=temperature_2m&timezone=auto&forecast_days=2"
         )
         val zone = runCatching { ZoneId.of(f.optString("timezone")) }.getOrDefault(ZoneId.systemDefault())
         val h = f.getJSONObject("hourly")
         val tArr = h.getJSONArray("time")
         val vArr = h.getJSONArray("temperature_2m")
+        val rArr = h.optJSONArray("precipitation_probability")
+        val gArr = h.optJSONArray("wind_gusts_10m")
         val times = ArrayList<Long>(); val temps = ArrayList<Double>()
+        val rain = ArrayList<Int>(); val gusts = ArrayList<Double>()
         for (i in 0 until tArr.length()) {
             if (vArr.isNull(i)) continue
             times += LocalDateTime.parse(tArr.getString(i)).atZone(zone).toInstant().toEpochMilli()
             temps += vArr.getDouble(i)
+            rain += rArr?.optInt(i, 0) ?: 0
+            gusts += gArr?.optDouble(i, 0.0)?.takeIf { !it.isNaN() } ?: 0.0
         }
         val current = f.optJSONObject("current")?.let { if (it.has("temperature_2m")) it.getDouble("temperature_2m") else null }
-        return WeatherData(hit.optString("name", place), System.currentTimeMillis(), current, times, temps)
+        return WeatherData(hit.optString("name", place), System.currentTimeMillis(), current, times, temps, rain, gusts, lat, lon)
     }
 
     private fun toCache(d: WeatherData) = JSONObject().apply {
         put("place", d.place); put("fetchedAt", d.fetchedAt)
         d.current?.let { put("current", it) }
         put("times", JSONArray(d.times)); put("temps", JSONArray(d.temps))
+        put("rain", JSONArray(d.rain)); put("gusts", JSONArray(d.gusts))
+        d.lat?.let { put("lat", it) }; d.lon?.let { put("lon", it) }
     }.toString()
 
     private fun parseCache(s: String?): WeatherData {
@@ -141,6 +152,9 @@ object Weather {
             if (o.has("current")) o.getDouble("current") else null,
             (0 until t.length()).map { t.getLong(it) },
             (0 until v.length()).map { v.getDouble(it) },
+            o.optJSONArray("rain")?.let { a -> (0 until a.length()).map { a.optInt(it) } } ?: emptyList(),
+            o.optJSONArray("gusts")?.let { a -> (0 until a.length()).map { a.optDouble(it) } } ?: emptyList(),
+            if (o.has("lat")) o.getDouble("lat") else null, if (o.has("lon")) o.getDouble("lon") else null,
         )
     }
 

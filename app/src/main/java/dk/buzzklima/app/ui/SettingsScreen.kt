@@ -48,6 +48,7 @@ fun SettingsScreen(tick: Int) {
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
 
+        if (dk.buzzklima.app.BuildConfig.CLIMATE) {
         SectionHeader(stringResource(R.string.sec_running))
         SectionCard {
             SwitchRow(stringResource(R.string.night_temp), stringResource(R.string.night_temp_sub), s.nightTempEnabled) { v ->
@@ -138,6 +139,18 @@ fun SettingsScreen(tick: Int) {
             }
         }
 
+        }
+
+        SectionHeader(stringResource(R.string.sec_van))
+        SectionCard {
+            Label(stringResource(R.string.van_length))
+            Spacer(Modifier.height(6.dp))
+            Segmented(listOf(stringResource(R.string.van_normal), stringResource(R.string.van_long)), if (s.longVan) 1 else 0) { i ->
+                SettingsStore.update { it.copy(longVan = i == 1) }
+            }
+            Hint(stringResource(R.string.van_length_sub), Modifier.padding(top = 6.dp))
+        }
+
         SectionHeader(stringResource(R.string.sec_weather))
         SectionCard {
             val car by CarStore.flow.collectAsState()
@@ -163,6 +176,7 @@ fun SettingsScreen(tick: Int) {
             }
         }
 
+        if (dk.buzzklima.app.BuildConfig.CLIMATE) {
         SectionHeader(stringResource(R.string.sec_setup))
         SetupChecklist(tick)
 
@@ -190,6 +204,8 @@ fun SettingsScreen(tick: Int) {
             }
         }
 
+        }
+
         SectionHeader(stringResource(R.string.sec_about))
         SectionCard {
             val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -210,7 +226,7 @@ fun SettingsScreen(tick: Int) {
                 }
             }
             Divider()
-            Hint(stringResource(R.string.about_text))
+            Hint(stringResource(if (dk.buzzklima.app.BuildConfig.CLIMATE) R.string.about_text else R.string.about_text_lite))
         }
         Spacer(Modifier.height(24.dp))
     }
@@ -266,7 +282,7 @@ private fun LabelsField(label: String, value: String, onChange: (String) -> Unit
 }
 
 @Composable
-private fun fieldColors() = OutlinedTextFieldDefaults.colors(
+fun fieldColors() = OutlinedTextFieldDefaults.colors(
     focusedBorderColor = C.Accent, unfocusedBorderColor = C.Line,
     focusedLabelColor = C.Accent, unfocusedLabelColor = C.Muted,
     focusedTextColor = C.Text, unfocusedTextColor = C.Text, cursorColor = C.Accent,

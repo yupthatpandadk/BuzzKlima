@@ -33,6 +33,10 @@ data class Settings(
     val outsideTemp: Double = 5.0,
     val weatherEnabled: Boolean = true,
     val weatherPlace: String = "",       // blank = use the town shown in the VW app
+    val chargerKm: Int = 40,              // usual drive to a charger
+    val longVan: Boolean = false,
+    val levelX: Double = 0.0,             // tilt reading that counts as level
+    val levelY: Double = 0.0,
     val labelsStart: String = DEFAULT_START,
     val labelsStop: String = DEFAULT_STOP,
     val labelsEntry: String = DEFAULT_ENTRY,
@@ -91,6 +95,7 @@ object SettingsStore {
         endHour = s.endHour.coerceIn(0, 23), endMinute = s.endMinute.coerceIn(0, 59),
         laterHour = s.laterHour.coerceIn(0, 23), laterMinute = s.laterMinute.coerceIn(0, 59),
         outsideTemp = s.outsideTemp.coerceIn(-30.0, 45.0),
+        chargerKm = s.chargerKm.coerceIn(0, 200),
         // Animal mode always forces the wake alarm on.
         wakeAlarm = s.wakeAlarm || s.animalMode,
     )
@@ -125,6 +130,10 @@ object SettingsStore {
                 outsideTemp = prefs.getFloat("outsideTemp", d.outsideTemp.toFloat()).toDouble(),
                 weatherEnabled = prefs.getBoolean("weatherEnabled", d.weatherEnabled),
                 weatherPlace = prefs.getString("weatherPlace", d.weatherPlace) ?: "",
+                chargerKm = prefs.getInt("chargerKm", d.chargerKm),
+                longVan = prefs.getBoolean("longVan", d.longVan),
+                levelX = prefs.getFloat("levelX", 0f).toDouble(),
+                levelY = prefs.getFloat("levelY", 0f).toDouble(),
                 labelsStart = prefs.getString("labelsStart", d.labelsStart) ?: d.labelsStart,
                 labelsStop = prefs.getString("labelsStop", d.labelsStop) ?: d.labelsStop,
                 labelsEntry = (prefs.getString("labelsEntry", d.labelsEntry) ?: d.labelsEntry)
@@ -162,6 +171,10 @@ object SettingsStore {
             .putFloat("outsideTemp", s.outsideTemp.toFloat())
             .putBoolean("weatherEnabled", s.weatherEnabled)
             .putString("weatherPlace", s.weatherPlace)
+            .putInt("chargerKm", s.chargerKm)
+            .putBoolean("longVan", s.longVan)
+            .putFloat("levelX", s.levelX.toFloat())
+            .putFloat("levelY", s.levelY.toFloat())
             .putString("labelsStart", s.labelsStart)
             .putString("labelsStop", s.labelsStop)
             .putString("labelsEntry", s.labelsEntry)

@@ -33,6 +33,23 @@ android {
         }
     }
 
+    // "full" presses the buttons in the VW app and needs Android's accessibility access.
+    // Google Play Protect blocks such apps when they are installed from a downloaded file,
+    // so "lite" is the same app without climate control and without that access.
+    flavorDimensions += "access"
+    productFlavors {
+        create("full") {
+            dimension = "access"
+            buildConfigField("boolean", "CLIMATE", "true")
+        }
+        create("lite") {
+            dimension = "access"
+            applicationIdSuffix = ".lite"
+            versionNameSuffix = "-lite"
+            buildConfigField("boolean", "CLIMATE", "false")
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -47,7 +64,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
 }
 
 dependencies {
@@ -61,4 +78,5 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-core")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    testImplementation("junit:junit:4.13.2")
 }

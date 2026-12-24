@@ -41,10 +41,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dk.buzzklima.app.BuildConfig.CLIMATE
 import dk.buzzklima.app.R
 import dk.buzzklima.app.automation.VwAutomator
 import dk.buzzklima.app.camper.CamperService
 import dk.buzzklima.app.camper.Schedule
+import dk.buzzklima.app.data.Camp
 import dk.buzzklima.app.data.CarStore
 import dk.buzzklima.app.data.Phase
 import dk.buzzklima.app.data.SessionStore
@@ -90,41 +92,38 @@ fun HomeScreen(tick: Int) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(s.carName, style = T.title, modifier = Modifier.weight(1f))
-                when {
-                    st.active && st.phase == Phase.PROBLEM -> Chip(stringResource(R.string.chip_problem), C.Red)
-                    st.active -> Chip(stringResource(R.string.chip_running), C.Accent)
-                    ready -> Chip(stringResource(R.string.chip_ready), C.Green)
-                    else -> Chip(stringResource(R.string.chip_setup), C.Accent)
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            if (st.active) ActiveTop(now) else TonightTop(s, start, end)
+            Column(Modifier.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Spacer(Modifier.height(0.dp))
+                UpdateBanner()
+                if (CLIMATE && !readyState.setupDone) SetupChecklist(tick)
+
+                if (st.active) {
+                    ActivePanel(now)
+                    CarPanel(canCheck = false)
+                } else {
+                    if (CLIMATE) PresetRow(s)
+                    TemperatureControl(s)
+                    ComparePanel(s, start, end)
+                    PlanPanel(s, start, end, mins)
+                    ChargerPanel(s)
+                    CarPanel(canCheck = CLIMATE && ready)
+                    if (CLIMATE) SafetyTags(s)
+                    Hint(stringResource(R.string.cabin_monitoring), Modifier.padding(horizontal = 6.dp))
                 }
+                Spacer(Modifier.height(8.dp))
             }
-
-            UpdateBanner()
-            if (!readyState.setupDone) SetupChecklist(tick)
-
-            if (st.active) {
-                ActivePanel(now)
-                CarPanel(canCheck = false)
-            } else {
-                TonightPanel(s, start, end)
-                PresetRow(s)
-                TemperatureControl(s)
-                PlanPanel(s, start, end, mins)
-                CarPanel(canCheck = ready)
-                SafetyTags(s)
-                Hint(stringResource(R.string.cabin_monitoring), Modifier.padding(horizontal = 6.dp))
-            }
-            Spacer(Modifier.height(8.dp))
         }
 
         // The one action, always in reach.
-        if (!st.active) {
+        if (!CLIMATE) {
+            Column(Modifier.fillMaxWidth().background(C.Bg).padding(horizontal = 18.dp, vertical = 12.dp)) {
+                BigButton(stringResource(R.string.open_vw)) {
+                    Readiness.autoDetect(ctx)?.let { ctx.packageManager.getLaunchIntentForPackage(it) }?.let { ctx.startActivity(it) }
+                }
+            }
+        } else if (!st.active) {
             val phone = rememberPhonePower()
             Column(Modifier.fillMaxWidth().background(C.Bg).padding(horizontal = 18.dp, vertical = 12.dp)) {
                 if (!okLength) Hint(stringResource(R.string.too_short), Modifier.padding(bottom = 8.dp), C.Red)
@@ -183,37 +182,156 @@ fun UpdateBanner() {
     }
 }
 
-/** Tonight at a glance: the night strip with the battery forecast. */
+/** What tonight looks like for the battery, or null before the car has been read. */
 @Composable
-private fun TonightPanel(s: Settings, start: Long, end: Long) {
+private fun rememberNight(s: Settings, start: Long, end: Long): Camp.Night? {
     val car by CarStore.flow.collectAsState()
     StatsStore.flow.collectAsState()
     Weather.flow.collectAsState()
+    if (car.battery < 0) return null
+    return Camp.night(car.battery, (end - start) / 3_600_000.0, s.targetTemp, Weather.outsideFor(start, end), StatsStore.model,
+        Camp.need(s.chargerKm, car.battery, car.range), if (CLIMATE && s.batteryGuardEnabled) s.batteryLimit else null)
+}
+
+/** The answer for tonight, and the night strip that shows why. */
+@Composable
+private fun TonightTop(s: Settings, start: Long, end: Long) {
+    val car by CarStore.flow.collectAsState()
+    val night = rememberNight(s, start, end)
     val model = StatsStore.model
     val outside = Weather.outsideFor(start, end)
-    val hours = (end - start) / 3_600_000.0
-    val forecast = model.forecast(hours, s.targetTemp, outside)
-    val bStart = car.battery.takeIf { it >= 0 }
+    val forecast = model.forecast((end - start) / 3_600_000.0, s.targetTemp, outside)
+    val guard = if (CLIMATE && s.batteryGuardEnabled) s.batteryLimit else null
 
-    SectionCard {
-        Text(stringResource(R.string.tonight), style = T.heading)
-        Spacer(Modifier.height(14.dp))
-        NightStrip(
-            start = start, end = end, intervalMin = s.intervalMin,
-            night = nightBand(s, start, end), nightDrop = s.nightDrop,
-            batteryStart = bStart, batteryEnd = bStart?.let { it - forecast },
-            guardLimit = if (s.batteryGuardEnabled) s.batteryLimit else null, now = null,
+    if (night == null) Roof("–", "%", listOf(s.carName), stringResource(R.string.v_unknown),
+        stringResource(if (CLIMATE) R.string.v_unknown_sub else R.string.v_unknown_lite))
+    else {
+        val facts = listOfNotNull(
+            if (car.range >= 0) "${car.range} km" else s.carName,
+            stringResource(if (CLIMATE) R.string.checked_at else R.string.entered_at, fmtTime(car.at)),
+            stringResource(R.string.v_outside, outside.roundToInt()),
         )
-        Spacer(Modifier.height(10.dp))
+        val better = night.warmest?.let { stringResource(R.string.v_better, it.deg()) }
+        val endPct = night.end.roundToInt()
+        val (title, text) = when (night.verdict) {
+            Camp.Verdict.GOOD -> stringResource(R.string.v_good, endPct) to stringResource(R.string.v_good_sub, s.chargerKm)
+            Camp.Verdict.TIGHT -> stringResource(R.string.v_tight, endPct) to (better ?: stringResource(R.string.v_tight_sub, s.chargerKm))
+            Camp.Verdict.SHORT -> stringResource(R.string.v_short, endPct) to (better ?: stringResource(R.string.v_charge))
+            Camp.Verdict.GUARD -> {
+                val stopAt = start + ((car.battery - s.batteryLimit).coerceAtLeast(0) / model.perHour(s.targetTemp, outside) * 3_600_000).toLong()
+                stringResource(R.string.v_guard, fmtTime(stopAt)) to (better ?: stringResource(R.string.v_charge))
+            }
+        }
+        Roof("${car.battery}", "%", facts, title, text)
+    }
+    Stage {
+        NightStrip(
+            start = start, end = end, intervalMin = if (CLIMATE) s.intervalMin else 24 * 60,
+            night = if (CLIMATE) nightBand(s, start, end) else null, nightDrop = s.nightDrop,
+            batteryStart = car.battery.takeIf { it >= 0 }, batteryEnd = night?.end,
+            guardLimit = guard, now = null,
+        )
         Hint(
             stringResource(R.string.uses_about, forecast.roundToInt()) + " " +
-                (if (model.sessions == 0) stringResource(R.string.estimate_default) else stringResource(R.string.estimate_fitted, model.sessions))
+                (if (model.sessions == 0) stringResource(R.string.estimate_default) else stringResource(R.string.estimate_fitted, model.sessions)),
+            Modifier.padding(top = 10.dp),
         )
-        if (bStart == null) Hint(stringResource(R.string.check_for_battery), Modifier.padding(top = 4.dp))
-        if (bStart != null && s.batteryGuardEnabled && bStart - forecast < s.batteryLimit) {
-            val perHour = model.perHour(s.targetTemp, outside)
-            val stopAt = start + ((bStart - s.batteryLimit).coerceAtLeast(0) / perHour * 3_600_000).toLong()
-            Hint(stringResource(R.string.guard_will_stop, fmtTime(stopAt), s.batteryLimit), Modifier.padding(top = 6.dp), C.Red)
+    }
+}
+
+/** While camper mode runs: battery and status, in the same place as before. */
+@Composable
+private fun ActiveTop(now: Long) {
+    val s by SettingsStore.flow.collectAsState()
+    val st by SessionStore.flow.collectAsState()
+    val status = when (st.phase) {
+        Phase.WAITING -> stringResource(R.string.status_waiting, fmtTime(st.startAt))
+        Phase.RUNNING -> stringResource(R.string.status_running, fmtTime(st.lastConfirmedStartAt))
+        Phase.RESTARTING -> stringResource(R.string.status_restarting)
+        Phase.PROBLEM -> stringResource(R.string.status_problem, st.message)
+        else -> ""
+    }
+    Roof(
+        if (st.lastBattery >= 0) "${st.lastBattery}" else "–", "%",
+        listOfNotNull(if (st.lastRange >= 0) "${st.lastRange} km" else s.carName,
+            if (st.startBattery >= st.lastBattery && st.lastBattery >= 0) stringResource(R.string.v_used, st.startBattery - st.lastBattery) else null),
+        status, stringResource(R.string.widget_ends, fmtTime(st.endAt)),
+    )
+    val left = (st.endAt - now).coerceAtLeast(0) / 3_600_000.0
+    Stage {
+        NightStrip(
+            start = st.startAt, end = st.endAt, intervalMin = s.intervalMin,
+            night = nightBand(s, st.startAt, st.endAt), nightDrop = s.nightDrop,
+            batteryStart = st.lastBattery.takeIf { it >= 0 },
+            batteryEnd = if (st.lastBattery >= 0) st.lastBattery - StatsStore.model.forecast(left, st.currentTarget, Weather.outsideFor(now, st.endAt)) else null,
+            guardLimit = if (s.batteryGuardEnabled) s.batteryLimit else null,
+            now = if (st.phase == Phase.WAITING) null else maxOf(now, st.startAt),
+        )
+    }
+}
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+/** What a few degrees more or less costs, and how many nights the battery lasts. */
+@Composable
+private fun ComparePanel(s: Settings, start: Long, end: Long) {
+    val car by CarStore.flow.collectAsState()
+    val night = rememberNight(s, start, end) ?: return
+    val hours = (end - start) / 3_600_000.0
+    val outside = Weather.outsideFor(start, end)
+    SectionCard {
+        Text(stringResource(R.string.compare_title), style = T.heading)
+        Spacer(Modifier.height(10.dp))
+        val base = s.targetTemp.coerceIn(Settings.MIN_TEMP + 2, Settings.MAX_TEMP - 2)
+        val temps = mutableListOf(base - 2, base, base + 2)
+        night.warmest?.let { if (it !in temps) temps[0] = it }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            temps.sorted().forEach { t ->
+                val left = car.battery - StatsStore.model.forecast(hours, t, outside)
+                val low = left < night.floor
+                Column(
+                    Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(C.Inner)
+                        .border(1.5.dp, if (t == s.targetTemp) C.Accent else C.Inner, RoundedCornerShape(14.dp))
+                        .combinedClickable { SettingsStore.update { it.copy(targetTemp = t) } }.padding(vertical = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(t.deg(), style = T.numberSmall.copy(fontSize = 20.sp))
+                    Hint(if (low) stringResource(R.string.compare_low) else stringResource(R.string.compare_left, left.roundToInt()), color = if (low) C.Red else C.Muted)
+                }
+            }
+        }
+        Hint(
+            when (night.nights) {
+                0 -> stringResource(R.string.nights_none)
+                1 -> stringResource(R.string.nights_one)
+                7 -> stringResource(R.string.nights_week)
+                else -> stringResource(R.string.nights_many, night.nights)
+            }, Modifier.padding(top = 10.dp),
+        )
+    }
+}
+
+/** The drive to a charger decides how low the battery may go. */
+@Composable
+private fun ChargerPanel(s: Settings) {
+    val car by CarStore.flow.collectAsState()
+    val need = Camp.need(s.chargerKm, car.battery, car.range)
+    SectionCard {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.charger_title), style = T.heading, modifier = Modifier.weight(1f))
+            Stepper("${s.chargerKm} km",
+                onMinus = { SettingsStore.update { it.copy(chargerKm = it.chargerKm - 10) } },
+                onPlus = { SettingsStore.update { it.copy(chargerKm = it.chargerKm + 10) } },
+                minusEnabled = s.chargerKm > 0, plusEnabled = s.chargerKm < 200)
+        }
+        Hint(stringResource(R.string.charger_need, need), Modifier.padding(top = 8.dp))
+        // Never lowered from here: only offered when the guard would leave too little for the drive.
+        val fit = (need + 4) / 5 * 5
+        if (CLIMATE && s.batteryGuardEnabled && s.batteryLimit < need && fit <= 90) {
+            Hint(stringResource(R.string.charger_guard_low, s.batteryLimit), Modifier.padding(top = 6.dp), C.Red)
+            Spacer(Modifier.height(10.dp))
+            OutlineButton(stringResource(R.string.charger_guard_set, fit), Modifier.fillMaxWidth(), C.Accent) {
+                SettingsStore.update { it.copy(batteryLimit = fit) }
+            }
         }
     }
 }
@@ -368,8 +486,15 @@ private fun CarPanel(canCheck: Boolean) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.car_title), style = T.heading)
-                Hint(if (car.at > 0) stringResource(R.string.checked_at, fmtTime(car.at)) else stringResource(R.string.not_checked))
+                Hint(when {
+                    !CLIMATE -> stringResource(R.string.enter_battery)
+                    car.at > 0 -> stringResource(R.string.checked_at, fmtTime(car.at))
+                    else -> stringResource(R.string.not_checked)
+                })
             }
+            if (!CLIMATE) Stepper(if (car.battery >= 0) "${car.battery} %" else "– %",
+                onMinus = { CarStore.update(if (car.battery < 0) 70 else (car.battery - 5).coerceAtLeast(5), -1, null, null) },
+                onPlus = { CarStore.update(if (car.battery < 0) 70 else (car.battery + 5).coerceAtMost(100), -1, null, null) })
             if (canCheck) {
                 OutlineButton(if (checking) stringResource(R.string.checking) else stringResource(R.string.check_now)) {
                     if (checking) return@OutlineButton
@@ -467,31 +592,8 @@ private fun ActivePanel(now: Long) {
     val s by SettingsStore.flow.collectAsState()
     val st by SessionStore.flow.collectAsState()
     var confirmStop by remember { mutableStateOf(false) }
-    val model = StatsStore.model
-    val bEnd = if (st.lastBattery >= 0) {
-        val left = ((st.endAt - now).coerceAtLeast(0)) / 3_600_000.0
-        st.lastBattery - model.forecast(left, st.currentTarget, Weather.outsideFor(now, st.endAt))
-    } else null
-    val nowSince = maxOf(now, st.startAt)
 
     SectionCard {
-        val status = when (st.phase) {
-            Phase.WAITING -> stringResource(R.string.status_waiting, fmtTime(st.startAt))
-            Phase.RUNNING -> stringResource(R.string.status_running, fmtTime(st.lastConfirmedStartAt))
-            Phase.RESTARTING -> stringResource(R.string.status_restarting)
-            Phase.PROBLEM -> stringResource(R.string.status_problem, st.message)
-            else -> ""
-        }
-        Text(status, style = T.heading.copy(color = if (st.phase == Phase.PROBLEM) C.Red else C.Text))
-        Spacer(Modifier.height(16.dp))
-        NightStrip(
-            start = st.startAt, end = st.endAt, intervalMin = s.intervalMin,
-            night = nightBand(s, st.startAt, st.endAt), nightDrop = s.nightDrop,
-            batteryStart = st.lastBattery.takeIf { it >= 0 }, batteryEnd = bEnd,
-            guardLimit = if (s.batteryGuardEnabled) s.batteryLimit else null,
-            now = if (st.phase == Phase.WAITING) null else nowSince,
-        )
-        Divider()
         PanelRow(stringResource(R.string.next_restart)) { Text(if (st.nextTickAt > now) fmtTime(st.nextTickAt) else "–", style = T.numberSmall) }
         PanelRow(stringResource(R.string.target)) { Text(st.currentTarget.deg(), style = T.numberSmall) }
         PanelRow(stringResource(R.string.restarts)) {

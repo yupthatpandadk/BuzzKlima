@@ -27,6 +27,8 @@ object C {
     val Muted = Color(0xFF8D9AB2)    // Haze – secondary text
     val Accent = Color(0xFFF2A33A)   // Amber – actions, running
     val Green = Color(0xFF63C89B)    // Pine – OK
+    val Roof = Text                  // the light top of each screen
+    val OnRoof = Bg
     val Red = Color(0xFFEE6A5F)      // Coral – problems
 }
 

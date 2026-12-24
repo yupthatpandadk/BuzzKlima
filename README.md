@@ -4,6 +4,22 @@ Keeps the climate running all night in a VW ID. Buzz by restarting it in the
 Volkswagen app every 28 minutes, while you sleep. Native Kotlin + Jetpack Compose,
 Android 11+. English and Danish (follows the phone's language).
 
+## Two versions
+
+| | Full (`BuzzKlima.apk`) | Lite (`BuzzKlima-Lite.apk`) |
+|---|---|---|
+| Keeps the climate running | Yes | No |
+| Battery | Read from the VW app | Typed in |
+| Forecast, charger check, level tool, sun and moon, spots, packing list | Yes | Yes |
+| Accessibility access | Needed | Not in the app at all |
+| Install by opening the file on the phone | Blocked by Google Play Protect | Yes |
+
+Google Play Protect blocks every app that is opened from a browser or file manager and declares an
+accessibility service ([Google's guidance](https://developers.google.com/android/play-protect/warning-dev-guidance)).
+Full needs that service to press Start in the VW app, so install it from a computer: turn on USB debugging,
+connect the phone and run `adb install BuzzKlima.apk`. Later versions: `adb install -r BuzzKlima.apk`.
+Lite is a separate app (`dk.buzzklima.app.lite`), so both can be installed.
+
 ## Build it
 
 1. Install **Android Studio** (Ladybug or newer).
@@ -24,7 +40,9 @@ Android 11+. English and Danish (follows the phone's language).
 | Settings / session / statistics + forecast model | `data/` |
 | Car status (battery, range, town) from the VW app | `data/CarStatus.kt` |
 | Weather forecast (Open-Meteo) | `data/Weather.kt` |
-| Screens | `ui/` (Home, Settings, Statistics, Night screen, Alarm) |
+| Charger check, nights left, sun and moon, levelling (tested in `src/test`) | `data/Camp.kt` |
+| Packing list and camp spots | `data/Lists.kt` |
+| Screens | `ui/` (Home, Spot, Pack, Settings, Statistics, Night screen, Alarm) |
 
 Each restart: open VW app → find climate → press **Stop** → wait until the VW app
 shows it stopped → set the temperature with +/− → press **Start** → wait until the VW
@@ -39,6 +57,7 @@ The app checks that repo's latest release and offers the download. This needs th
 
 ## Safety
 
+- **Location** is only asked for when a camp spot is saved, and the position stays on the phone.
 - **Almost no internet.** The only network use is the weather forecast from Open-Meteo.com (free for
   non-commercial use, CC BY 4.0 – credited in the app). Only the car's town name is sent. Can be turned off
   under Settings → Weather. No VW login, no own server, no tracking.

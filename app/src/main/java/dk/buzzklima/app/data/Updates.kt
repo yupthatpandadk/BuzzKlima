@@ -50,7 +50,10 @@ object Updates {
             val code = Regex("(\\d+)$").find(tag)?.value?.toLongOrNull() ?: return true
             val assets = o.optJSONArray("assets")
             val apk = (0 until (assets?.length() ?: 0)).map { assets!!.getJSONObject(it) }
-                .firstOrNull { it.optString("name").endsWith(".apk", true) }
+                .firstOrNull {
+                    val n = it.optString("name")
+                    n.endsWith(".apk", true) && n.contains("lite", true) == !dk.buzzklima.app.BuildConfig.CLIMATE
+                }
                 ?.optString("browser_download_url").orEmpty()
             _flow.value = if (code > installedCode(ctx) && apk.isNotBlank()) {
                 UpdateInfo(
