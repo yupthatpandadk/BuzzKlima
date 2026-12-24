@@ -38,10 +38,20 @@ class MainActivity : ComponentActivity() {
 
     /** Bumped on every resume so permission states are re-checked after visiting system settings. */
     private val resumeTick = mutableIntStateOf(0)
+    /** A tab asked for by a widget, or -1. */
+    private val wantedTab = mutableIntStateOf(-1)
+
+    companion object { const val TAB = "tab" }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        wantedTab.intValue = intent.getIntExtra(TAB, -1)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (savedInstanceState == null) wantedTab.intValue = intent.getIntExtra(TAB, -1)
         // Find the Volkswagen app automatically, unless the user picked one by hand.
         // (Also corrects earlier builds that auto-picked "MinVolkswagen" instead of "Volkswagen".)
         if (!SettingsStore.value.vwPackageManual) {
@@ -52,6 +62,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             BuzzTheme {
                 var tab by rememberSaveable { mutableIntStateOf(0) }
+                val wanted = wantedTab.intValue
+                androidx.compose.runtime.LaunchedEffect(wanted) { if (wanted >= 0) { tab = wanted; wantedTab.intValue = -1 } }
                 val tick = resumeTick.intValue
                 val settings by dk.buzzklima.app.data.SettingsStore.flow.collectAsState()
                 val session by dk.buzzklima.app.data.SessionStore.flow.collectAsState()

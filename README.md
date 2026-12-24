@@ -11,6 +11,8 @@ Android 11+. English and Danish (follows the phone's language).
 | Keeps the climate running | Yes | No |
 | Battery | Read from the VW app | From Volkswagen's data portal after signing in (read-only, only while the app is open), or typed in |
 | Forecast, charger search, level tool, sun and moon, spots, packing list | Yes | Yes |
+| Widgets: battery, tonight, night weather, packing list, latest spot | Yes | Yes |
+| Widget with a start button, quick-settings tile | Yes | No |
 | Test night, morning summary, evening warning | Yes | No |
 | Accessibility access | Needed | Not in the app at all |
 | Install by opening the file on the phone | Blocked by Google Play Protect | Yes |

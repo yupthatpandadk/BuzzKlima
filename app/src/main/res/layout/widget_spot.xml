@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_bg" android:gravity="center_vertical" android:orientation="vertical" android:padding="12dp">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal" >
+<LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
+<TextView android:id="@+id/w_label" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="@string/w_spot" android:textColor="#8D9AB2" android:textSize="11sp" />
+<TextView android:id="@+id/w_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="Møns Klint" android:textColor="#F1EAD8" android:textSize="15sp" android:textStyle="bold"/>
+<TextView android:id="@+id/w_a" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="★★★★" android:textColor="#F2A33A" android:textSize="12sp" />
+</LinearLayout>
+<TextView android:id="@+id/w_action" android:layout_width="wrap_content" android:layout_height="48dp" android:layout_marginStart="10dp" android:background="@drawable/widget_btn" android:gravity="center" android:paddingStart="16dp" android:paddingEnd="16dp" android:text="@string/w_drive" android:textColor="#0D1524" android:textSize="14sp" android:textStyle="bold" />
+</LinearLayout>
+</LinearLayout>

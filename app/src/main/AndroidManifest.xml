@@ -110,6 +110,28 @@
                 android:resource="@xml/widget_info" />
         </receiver>
 
+        <!-- Widgets that only show things. In both versions. -->
+        <receiver android:name=".surfaces.BatteryWidget" android:exported="false" android:label="@string/w_battery_name">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_battery_info" />
+        </receiver>
+        <receiver android:name=".surfaces.TonightWidget" android:exported="false" android:label="@string/w_tonight_name">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_tonight_info" />
+        </receiver>
+        <receiver android:name=".surfaces.WeatherWidget" android:exported="false" android:label="@string/w_weather_name">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_weather_info" />
+        </receiver>
+        <receiver android:name=".surfaces.PackWidget" android:exported="false" android:label="@string/w_pack_name">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_pack_info" />
+        </receiver>
+        <receiver android:name=".surfaces.SpotWidget" android:exported="false" android:label="@string/w_spot_name">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_spot_info" />
+        </receiver>
+
         <receiver android:name=".camper.AlarmReceiver" android:exported="false" />
         <receiver android:name=".camper.EveningReceiver" android:exported="false" />
 

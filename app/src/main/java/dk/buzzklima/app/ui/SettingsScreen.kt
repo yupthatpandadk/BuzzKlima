@@ -214,6 +214,21 @@ fun SettingsScreen(tick: Int) {
 
         }
 
+        SectionHeader(stringResource(R.string.sec_widgets))
+        SectionCard {
+            var manual by remember { mutableStateOf(false) }
+            Hint(stringResource(R.string.widgets_sub))
+            val list = listOfNotNull(
+                (R.string.w_camper_name to dk.buzzklima.app.surfaces.BuzzWidget::class.java as Class<*>).takeIf { dk.buzzklima.app.BuildConfig.CLIMATE },
+            ) + dk.buzzklima.app.surfaces.Widgets.all.map { it.first to it.second.javaClass as Class<*> }
+            list.forEach { (name, type) ->
+                PanelRow(stringResource(name)) {
+                    OutlineButton(stringResource(R.string.w_add)) { manual = !dk.buzzklima.app.surfaces.Widgets.pin(ctx, type) }
+                }
+            }
+            if (manual) Hint(stringResource(R.string.w_manual), Modifier.padding(top = 8.dp), dk.buzzklima.app.ui.theme.C.Accent)
+        }
+
         if (!dk.buzzklima.app.BuildConfig.CLIMATE) {
             SectionHeader(stringResource(R.string.sec_portal))
             PortalSettings()

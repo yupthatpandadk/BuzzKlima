@@ -36,6 +36,7 @@ class BuzzApp : Application() {
         }
         SessionStore.listener = refresh
         CarStore.listener = refresh
+        dk.buzzklima.app.surfaces.Widgets.follow(this)
 
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
