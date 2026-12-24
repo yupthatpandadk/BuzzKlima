@@ -111,4 +111,11 @@ class CampTest {
         assertEquals(listOf(0, 0, 10, 10), Tilt.from(0.0, 0.0349, 1.0, 0.0, 0.0, 2.99).lift)
         assertTrue(Tilt.from(0.03, 0.02, 1.0, 0.03, 0.02, 2.99).level)
     }
+
+    @Test fun aNewLevelScalesTheOldRange() {
+        val o = dk.buzzklima.app.data.CarStatus(battery = 80, range = 240)
+        assertEquals(120, dk.buzzklima.app.data.CarStore.scaledRange(o, 40))
+        assertEquals(240, dk.buzzklima.app.data.CarStore.scaledRange(o, -1))
+        assertEquals(-1, dk.buzzklima.app.data.CarStore.scaledRange(o.copy(range = -1), 40))
+    }
 }

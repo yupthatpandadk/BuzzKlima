@@ -9,7 +9,7 @@ Android 11+. English and Danish (follows the phone's language).
 | | Full (`BuzzKlima.apk`) | Lite (`BuzzKlima-Lite.apk`) |
 |---|---|---|
 | Keeps the climate running | Yes | No |
-| Battery | Read from the VW app | Typed in |
+| Battery | Read from the VW app | From Volkswagen's data portal after signing in (read-only, only while the app is open), or typed in |
 | Forecast, charger search, level tool, sun and moon, spots, packing list | Yes | Yes |
 | Test night, morning summary, evening warning | Yes | No |
 | Accessibility access | Needed | Not in the app at all |

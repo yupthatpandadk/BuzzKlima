@@ -12,6 +12,9 @@
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" tools:node="remove" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />
     <application android:label="@string/app_name_lite" tools:replace="android:label">
+        <!-- Volkswagen's own sign-in page, for the battery level from its data portal. -->
+        <activity android:name="dk.buzzklima.app.portal.LoginActivity" android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode" android:windowSoftInputMode="adjustResize" />
         <activity android:name="dk.buzzklima.app.ui.NightActivity" tools:node="remove" />
         <activity android:name="dk.buzzklima.app.ui.AlarmActivity" tools:node="remove" />
         <service android:name="dk.buzzklima.app.camper.CamperService" tools:node="remove" />

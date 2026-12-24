@@ -183,7 +183,7 @@
     <string name="weather_attribution">Weather data by Open-Meteo.com</string>
     <string name="weather_off">Weather forecast is off – set it yourself</string>
     <string name="weather_missing">No forecast yet – check the car once, or type your town in Settings</string>
-    <string name="outside_from_vw">From the VW app</string>
+    <string name="outside_from_vw">From the car</string>
     <string name="sec_weather">Weather</string>
     <string name="weather_toggle">Use weather forecast</string>
     <string name="weather_toggle_sub">Gets the night\'s outside temperature for the car\'s town, for a better battery forecast. Only the town name is sent to Open-Meteo.com – nothing else.</string>
@@ -376,7 +376,7 @@
     <string name="pk_trash">Rubbish bags</string>
     <string name="pk_aid">First-aid kit</string>
     <string name="pk_paper">Toilet paper</string>
-    <string name="about_text_lite">Unofficial hobby project, not from Volkswagen. This Lite version can\'t control the climate: that needs the full Buzz Klima. No VW login, no own server, no tracking. The internet is used for the weather forecast (only the town name is sent to Open-Meteo.com), to check GitHub for new versions, and to find chargers when you ask (your rounded position is sent to OpenStreetMap\'s search service, and the map pictures come from OpenStreetMap). Everything else stays on your phone.</string>
+    <string name="about_text_lite">Unofficial hobby project, not from Volkswagen. This Lite version can\'t control the climate: that needs the full Buzz Klima. No own server, no tracking. The internet is used for the weather forecast (only the town name is sent to Open-Meteo.com), to check GitHub for new versions, to get the battery level from Volkswagen if you sign in, and to find chargers when you ask (your rounded position is sent to OpenStreetMap\'s search service, and the map pictures come from OpenStreetMap). Everything else stays on your phone.</string>
 
     <string name="reason_test_done">Test finished</string>
     <string name="test_running_sub">Test night: %1$d of %2$d starts confirmed</string>
@@ -430,4 +430,30 @@
     <string name="map_none_here">No chargers found here.</string>
     <string name="map_drive">Drive there</string>
     <string name="map_use">Use distance</string>
+    <!-- Battery level from Volkswagen's data portal (Lite only) -->
+    <string name="sec_portal">Volkswagen data</string>
+    <string name="read_at">from the car, %1$s</string>
+    <string name="portal_intro">Lite can get the battery level by itself from Volkswagen\'s data portal. You sign in on Volkswagen\'s own page. The app doesn\'t see or save your password and can\'t control the car.</string>
+    <string name="portal_sign_in">Sign in with Volkswagen</string>
+    <string name="portal_auth">Volkswagen needs you to sign in again.</string>
+    <string name="portal_step_title">One more step at Volkswagen</string>
+    <string name="portal_steps">Volkswagen only shares data after you ask for it once:\n\n1. Open the portal and go to Vehicle overview.\n2. If your Buzz isn\'t listed, connect it. You must be its primary user.\n3. Tap “Get customised data”. Choose continuous data, every 15 minutes, with everything selected.\n4. Tap Done to come back here.</string>
+    <string name="portal_open">Open the data portal</string>
+    <string name="portal_page">Volkswagen data portal</string>
+    <string name="portal_nodata">Connected. Waiting for the first battery level from the car. It can take a while, and a short drive often helps.</string>
+    <string name="portal_network">Can\'t reach Volkswagen right now. The app tries again by itself.</string>
+    <string name="portal_throttled">Volkswagen asked the app to wait a little. It tries again by itself.</string>
+    <string name="portal_error">Something went wrong at Volkswagen. If it keeps happening, create a help report under Settings.</string>
+    <string name="portal_old">The car hasn\'t sent anything for a while. A parked car goes to sleep and stops sending.</string>
+    <string name="portal_type">Enter it yourself</string>
+    <string name="portal_on">Signed in. The battery level is fetched while the app is open. Signing out doesn\'t stop the data sharing; you do that on the portal.</string>
+    <string name="portal_switch">Change car</string>
+    <string name="portal_sign_out">Sign out</string>
+    <string name="portal_sign_out_sure">Tap again to sign out</string>
+    <string name="portal_report">Create a help report</string>
+    <string name="portal_report_sub">If signing in fails: the report lists the steps and any error, but not your password, email or car number. You see it before you send it.</string>
+    <string name="portal_offline">Can\'t reach Volkswagen</string>
+    <string name="portal_offline_sub">Check your signal and try again.</string>
+    <string name="done">Done</string>
+    <string name="try_again">Try again</string>
 </resources>

@@ -214,6 +214,11 @@ fun SettingsScreen(tick: Int) {
 
         }
 
+        if (!dk.buzzklima.app.BuildConfig.CLIMATE) {
+            SectionHeader(stringResource(R.string.sec_portal))
+            PortalSettings()
+        }
+
         SectionHeader(stringResource(R.string.sec_about))
         SectionCard {
             val scope = androidx.compose.runtime.rememberCoroutineScope()

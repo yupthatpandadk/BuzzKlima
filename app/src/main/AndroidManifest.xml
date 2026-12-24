@@ -6,7 +6,8 @@
       PRIVACY: internet is used for the weather forecast from open-meteo.com
       (data/Weather.kt; only the car's town name is sent), for the update check on GitHub, and
       for the charger search (data/Chargers.kt; sends a rounded position, only when tapped).
-      Can be switched off in Settings. No VW login, no own server, no tracking.
+      Can be switched off in Settings. No own server, no tracking.
+      Lite can also get the battery level from Volkswagen's data portal (portal/), if the user signs in.
     -->
     <uses-permission android:name="android.permission.INTERNET" />
 

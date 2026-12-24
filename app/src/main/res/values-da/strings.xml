@@ -175,7 +175,7 @@
     <string name="weather_attribution">Vejrdata fra Open-Meteo.com</string>
     <string name="weather_off">Vejrudsigt er slået fra – indstil selv</string>
     <string name="weather_missing">Ingen vejrudsigt endnu – tjek bilen én gang, eller skriv din by i Indstillinger</string>
-    <string name="outside_from_vw">Fra VW-appen</string>
+    <string name="outside_from_vw">Fra bilen</string>
     <string name="sec_weather">Vejr</string>
     <string name="weather_toggle">Brug vejrudsigt</string>
     <string name="weather_toggle_sub">Henter nattens udetemperatur for bilens by, så batteriprognosen bliver bedre. Kun bynavnet sendes til Open-Meteo.com – intet andet.</string>
@@ -368,7 +368,7 @@
     <string name="pk_trash">Affaldsposer</string>
     <string name="pk_aid">Førstehjælpskasse</string>
     <string name="pk_paper">Toiletpapir</string>
-    <string name="about_text_lite">Uofficielt hobbyprojekt, ikke fra Volkswagen. Denne Lite-version kan ikke styre klimaet: det kræver den fulde Buzz Klima. Intet VW-login, ingen egen server, ingen sporing. Internettet bruges til vejrudsigten (kun bynavnet sendes til Open-Meteo.com), til at tjekke GitHub for nye versioner og til at finde ladere, når du beder om det (din afrundede position sendes til OpenStreetMaps søgetjeneste, og kortbillederne hentes fra OpenStreetMap). Alt andet bliver på din telefon.</string>
+    <string name="about_text_lite">Uofficielt hobbyprojekt, ikke fra Volkswagen. Denne Lite-version kan ikke styre klimaet: det kræver den fulde Buzz Klima. Ingen egen server, ingen sporing. Internettet bruges til vejrudsigten (kun bynavnet sendes til Open-Meteo.com), til at tjekke GitHub for nye versioner, til at hente batteriniveauet fra Volkswagen, hvis du logger ind, og til at finde ladere, når du beder om det (din afrundede position sendes til OpenStreetMaps søgetjeneste, og kortbillederne hentes fra OpenStreetMap). Alt andet bliver på din telefon.</string>
 
     <string name="reason_test_done">Testen er færdig</string>
     <string name="test_running_sub">Testnat: %1$d af %2$d starter bekræftet</string>
@@ -422,4 +422,30 @@
     <string name="map_none_here">Ingen ladere fundet her.</string>
     <string name="map_drive">Kør dertil</string>
     <string name="map_use">Brug afstanden</string>
+    <!-- Battery level from Volkswagen's data portal (Lite only) -->
+    <string name="sec_portal">Data fra Volkswagen</string>
+    <string name="read_at">fra bilen, %1$s</string>
+    <string name="portal_intro">Lite kan selv hente batteriniveauet fra Volkswagens dataportal. Du logger ind på Volkswagens egen side. Appen hverken ser eller gemmer din adgangskode og kan ikke styre bilen.</string>
+    <string name="portal_sign_in">Log ind med Volkswagen</string>
+    <string name="portal_auth">Du skal logge ind hos Volkswagen igen.</string>
+    <string name="portal_step_title">Et trin mere hos Volkswagen</string>
+    <string name="portal_steps">Volkswagen deler først data, når du har bedt om det én gang:\n\n1. Åbn portalen, og gå til Vehicle overview.\n2. Er din Buzz ikke på listen, så tilføj den. Du skal være bilens primære bruger.\n3. Tryk på “Get customised data”. Vælg løbende data hvert 15. minut med alt valgt.\n4. Tryk på Færdig for at komme tilbage hertil.</string>
+    <string name="portal_open">Åbn dataportalen</string>
+    <string name="portal_page">Volkswagens dataportal</string>
+    <string name="portal_nodata">Forbundet. Venter på det første batteriniveau fra bilen. Det kan tage lidt tid, og en kort køretur hjælper ofte.</string>
+    <string name="portal_network">Kan ikke få fat i Volkswagen lige nu. Appen prøver selv igen.</string>
+    <string name="portal_throttled">Volkswagen har bedt appen vente lidt. Den prøver selv igen.</string>
+    <string name="portal_error">Noget gik galt hos Volkswagen. Bliver det ved, så lav en hjælperapport under Indstillinger.</string>
+    <string name="portal_old">Bilen har ikke sendt noget i et stykke tid. En parkeret bil går i dvale og holder op med at sende.</string>
+    <string name="portal_type">Indtast selv</string>
+    <string name="portal_on">Logget ind. Batteriniveauet hentes, mens appen er åben. Når du logger ud, stopper datadelingen ikke; det gør du på portalen.</string>
+    <string name="portal_switch">Skift bil</string>
+    <string name="portal_sign_out">Log ud</string>
+    <string name="portal_sign_out_sure">Tryk igen for at logge ud</string>
+    <string name="portal_report">Lav en hjælperapport</string>
+    <string name="portal_report_sub">Hvis login ikke virker: Rapporten viser trinene og eventuelle fejl, men ikke din adgangskode, e-mail eller bilens stelnummer. Du ser den, før du sender den.</string>
+    <string name="portal_offline">Kan ikke få fat i Volkswagen</string>
+    <string name="portal_offline_sub">Tjek dit signal, og prøv igen.</string>
+    <string name="done">Færdig</string>
+    <string name="try_again">Prøv igen</string>
 </resources>

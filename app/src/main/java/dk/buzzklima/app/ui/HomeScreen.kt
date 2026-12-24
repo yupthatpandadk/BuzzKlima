@@ -41,6 +41,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import dk.buzzklima.app.BuildConfig.CLIMATE
 import dk.buzzklima.app.R
 import dk.buzzklima.app.automation.VwAutomator
@@ -54,6 +56,7 @@ import dk.buzzklima.app.data.Settings
 import dk.buzzklima.app.data.SettingsStore
 import dk.buzzklima.app.data.StatsStore
 import dk.buzzklima.app.data.Weather
+import dk.buzzklima.app.portal.PortalStore
 import dk.buzzklima.app.ui.theme.C
 import dk.buzzklima.app.ui.theme.T
 import kotlinx.coroutines.Dispatchers
@@ -76,6 +79,15 @@ fun HomeScreen(tick: Int) {
     LaunchedEffect(Unit) { while (true) { delay(30_000); now = System.currentTimeMillis() } }
     LaunchedEffect(s.weatherEnabled, s.weatherPlace, car.place) { Weather.refresh() }
     LaunchedEffect(Unit) { dk.buzzklima.app.data.Updates.check(ctx) }
+    if (!CLIMATE) {
+        val life = androidx.lifecycle.compose.LocalLifecycleOwner.current
+        LaunchedEffect(life) {
+            life.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                PortalStore.refresh(opened = true)
+                while (true) { delay(60_000); PortalStore.refresh(opened = false) }
+            }
+        }
+    }
 
     val readyState = rememberReady(s.vwPackage)
     val ready = readyState.all
@@ -213,7 +225,7 @@ private fun TonightTop(s: Settings, start: Long, end: Long) {
     else {
         val facts = listOfNotNull(
             if (car.range >= 0) "${car.range} km" else s.carName,
-            stringResource(if (CLIMATE) R.string.checked_at else R.string.entered_at, fmtTime(car.at)),
+            if (CLIMATE) stringResource(R.string.checked_at, fmtTime(car.at)) else liteAge(car),
             stringResource(R.string.v_outside, outside.roundToInt()),
         )
         val better = night.warmest?.let { stringResource(R.string.v_better, it.deg()) }
@@ -624,18 +636,14 @@ private fun CarPanel(canCheck: Boolean) {
     var error by remember { mutableStateOf<String?>(null) }
 
     SectionCard {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        if (!CLIMATE) LiteCarHeader(car) else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.car_title), style = T.heading)
                 Hint(when {
-                    !CLIMATE -> stringResource(R.string.enter_battery)
                     car.at > 0 -> stringResource(R.string.checked_at, fmtTime(car.at))
                     else -> stringResource(R.string.not_checked)
                 })
             }
-            if (!CLIMATE) Stepper(if (car.battery >= 0) "${car.battery} %" else "– %",
-                onMinus = { CarStore.update(if (car.battery < 0) 70 else (car.battery - 5).coerceAtLeast(5), -1, null, null) },
-                onPlus = { CarStore.update(if (car.battery < 0) 70 else (car.battery + 5).coerceAtMost(100), -1, null, null) })
             if (canCheck) {
                 OutlineButton(if (checking) stringResource(R.string.checking) else stringResource(R.string.check_now)) {
                     if (checking) return@OutlineButton
@@ -659,6 +667,7 @@ private fun CarPanel(canCheck: Boolean) {
         }
         Spacer(Modifier.height(8.dp))
         BatteryBar(car.battery, if (CLIMATE && s.batteryGuardEnabled) s.batteryLimit else null)
+        if (!CLIMATE) LitePortal(car)
 
         Divider()
         val hasWeather = s.weatherEnabled && w.valid
