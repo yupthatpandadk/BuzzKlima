@@ -111,22 +111,22 @@ final class Session {
         synchronized (LOCK) {
             Store s = new Store(c);
             String status = "ok", msg = "";
-            if (s.session() == null) { status = "signedout"; }
+            if (s.session() == null) { status = "auth"; msg = "The saved sign-in can't be read"; }
             else for (int attempt = 0; attempt < 2; attempt++) {
                 String cookies = s.session();
                 Portal p = new Portal(s.get("base", Portal.DEFAULT_BASE), cookies);
                 try {
                     JSONObject snap = p.fetch(s.json("snap"));
                     // The user may have signed out while this was running.
-                    if (s.session() == null) return "signedout";
+                    if (s.get("session", null) == null) return "signedout";
                     s.put("snap", snap.toString());
-                    status = "ok"; msg = "";
+                    status = snap.has("soc") ? "ok" : snap.optInt("files") > 0 ? "nolevel" : "nodata"; msg = "";
                 } catch (Portal.Problem e) { status = e.kind; msg = e.getMessage(); }
                 s.put("base", p.base());
                 if (p.cookiesChanged && !status.equals("auth") && s.session() != null) s.saveSession(p.cookieHeader());
                 if (!status.equals("auth") || attempt == 1 || !renew(c)) break;
             }
-            if (!status.equals("ok")) Trace.add(s, "result: " + status + (msg.isEmpty() ? "" : " (" + msg + ")"));
+            Trace.add(s, "result: " + status + (msg.isEmpty() ? "" : " (" + msg + ")"));
             try {
                 s.put("conn", new JSONObject().put("status", status).put("msg", msg).put("at", System.currentTimeMillis()).toString());
             } catch (JSONException ignored) { }

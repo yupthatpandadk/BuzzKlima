@@ -448,4 +448,7 @@
     <string name="portal_offline_sub">Tjek dit signal, og prøv igen.</string>
     <string name="done">Færdig</string>
     <string name="try_again">Prøv igen</string>
+    <string name="portal_nolevel">Forbundet, men ingen af bilens filer har et batteriniveau endnu. En parkeret bil udelader det. Tag en kort køretur, eller start en opladning, og prøv igen efter ca. 15 minutter.</string>
+    <string name="portal_busy">Spørger Volkswagen. Første gang kan tage et minut.</string>
+    <string name="portal_checked">Spurgte Volkswagen kl. %1$s. Bilen sender højst nye data hvert 15. minut.</string>
 </resources>

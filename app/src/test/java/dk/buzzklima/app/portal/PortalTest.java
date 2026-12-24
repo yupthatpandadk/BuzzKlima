@@ -96,6 +96,7 @@ public class PortalTest {
     @Test public void fetchesThroughAPretendPortal() throws Exception {
         List<String> got = new ArrayList<>();
         int[] deny = {0}; boolean[] request = {false};
+        Portal.pause = 1;
         Server srv = new Server((p, h) -> {
             String file = h.get("filename");
             got.add(p.substring(p.lastIndexOf('/') + 1) + (file == null ? "" : ":" + file));
@@ -131,5 +132,41 @@ public class PortalTest {
             try { new Portal(base, "access_token=old").fetch(s); fail(); } catch (Portal.Problem e) { assertEquals("auth", e.kind); }
         } finally { srv.socket.close(); }
         try { new Portal("http://127.0.0.1:1", "a=b").fetch(new JSONObject()); fail(); } catch (Portal.Problem e) { assertEquals("network", e.kind); }
+    }
+
+    /** Parked since yesterday: many files, a broken one, and the battery level only in an old one. Two cars, one shared. */
+    @Test public void findsTheLevelFarBackInASleepingCarsFiles() throws Exception {
+        Portal.pause = 1;
+        String other = "WVWZZZE1ZNP000002";
+        int[] busy = {2}; boolean[] html = {false}, level = {true};
+        Server srv = new Server((p, h) -> {
+            try {
+                if (html[0]) return new Reply(200, "<html>sign in</html>".getBytes());
+                if (busy[0]-- > 0) return new Reply(503, new byte[0]);
+                if (p.endsWith("/me/vehicles")) return new Reply(200, ("[{\"vin\":\"" + other + "\"},{\"vin\":\"" + VIN + "\"}]").getBytes());
+                if (p.endsWith(other + "/metadata/partial")) return new Reply(404, new byte[0]);
+                if (p.endsWith("/metadata/partial")) return new Reply(200, "{\"Identifier\":\"id-1\"}".getBytes());
+                if (p.endsWith("/list")) {
+                    StringBuilder b = new StringBuilder("[");
+                    for (int i = 10; i < 50; i++) b.append(i == 10 ? "" : ",").append("{\"name\":\"").append(i).append(".zip\",\"createdOn\":\"2026-12-24T10:").append(i).append(":00Z\"}");
+                    return new Reply(200, b.append("]").toString().getBytes());
+                }
+                String f = h.get("filename");
+                if (f.equals("48.zip")) return new Reply(404, new byte[0]);
+                if (f.equals("12.zip") && level[0]) return new Reply(200, zip(ds(pt("a", "battery_level_HV.value", "57", "2026-12-24T10:11:00Z"))));
+                return new Reply(200, zip(ds(pt("z", "battery_state_report.soc", "", null), pt("q", "mileage.value", "1", null))));
+            } catch (Exception e) { return new Reply(500, new byte[0]); }
+        });
+        try {
+            String base = "http://127.0.0.1:" + srv.socket.getLocalPort();
+            JSONObject s = new Portal(base, "a=b").fetch(new JSONObject());
+            assertEquals(VIN, s.getString("vin")); assertEquals(57, s.getDouble("soc"), 0); assertFalse(s.has("names"));
+            level[0] = false;
+            s = new Portal(base, "a=b").fetch(new JSONObject());
+            assertFalse(s.has("soc")); assertEquals(40, s.getInt("files")); assertEquals(39, s.getInt("read"));
+            assertEquals("battery_state_report.soc (empty)", s.getString("names"));
+            html[0] = true;
+            try { new Portal(base, "a=b").fetch(new JSONObject()); fail(); } catch (Portal.Problem e) { assertEquals("auth", e.kind); }
+        } finally { srv.socket.close(); }
     }
 }

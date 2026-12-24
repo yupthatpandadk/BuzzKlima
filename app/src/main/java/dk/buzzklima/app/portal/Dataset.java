@@ -94,16 +94,23 @@ final class Dataset {
 
     private static boolean in(Double v, double lo, double hi) { return v != null && v >= lo && v <= hi; }
 
+    /** Names, never values, of fields about the battery: shows in a help report why no level was found. */
+    void names(java.util.Set<String> out) {
+        for (Point p : points)
+            if (out.size() < 40 && p.name.toLowerCase(java.util.Locale.ROOT).matches(".*(soc|charge|battery|range|energy_content).*"))
+                out.add(p.name + (p.value.isEmpty() ? " (empty)" : ""));
+    }
+
     /** Fills only the fields that {@code out} does not have yet, so newer deliveries win. */
     void fill(JSONObject out, long createdOn) throws JSONException {
         long fallback = capturedAt > 0 ? capturedAt : createdOn;
-        if (!out.has("soc")) for (String n : new String[]{"battery_state_report.soc", "state_of_charge", "battery_level_HV.value"}) {
+        if (!out.has("soc")) for (String n : new String[]{"battery_state_report.soc", "battery_level_HV.value", "state_of_charge", "hv_soc"}) {
             Point p = find(n);
             Double v = num(p);
             if (in(v, 0, 100)) { out.put("soc", v); out.put("socAt", p.at > 0 ? p.at : fallback); break; }
         }
         if (!out.has("range")) {
-            Double r = first("range", "cruising_range_primary_engine");
+            Double r = first("range", "cruising_range_primary_engine", "cruising_range_combined");
             if (r == null) {
                 r = num("estimatedcruisingrangeprimary.value");
                 Point u = find("estimatedcruisingrangeprimary.unit");

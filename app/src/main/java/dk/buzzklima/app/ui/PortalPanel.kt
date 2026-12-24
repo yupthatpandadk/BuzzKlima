@@ -82,11 +82,14 @@ fun LitePortal(car: CarStatus) {
                 OutlineButton(stringResource(R.string.portal_open), Modifier.fillMaxWidth(), C.Accent) { PortalStore.open(ctx, true) }
             }
             "nodata" -> Hint(stringResource(R.string.portal_nodata))
+            "nolevel" -> Hint(stringResource(R.string.portal_nolevel))
             "network" -> Hint(stringResource(R.string.portal_network), color = C.Accent)
             "throttled" -> Hint(stringResource(R.string.portal_throttled), color = C.Accent)
             "", "ok" -> {}
-            else -> Hint(stringResource(R.string.portal_error), color = C.Accent)
+            else -> Hint(stringResource(R.string.portal_error) + if (p.code.isEmpty()) "" else " (${p.code})", color = C.Accent)
         }
+        if (p.busy) Hint(stringResource(R.string.portal_busy))
+        else if (p.checkedAt > 0 && p.status in setOf("ok", "nodata", "nolevel")) Hint(stringResource(R.string.portal_checked, fmtTime(p.checkedAt)))
         val old = p.readAt > 0 && System.currentTimeMillis() - p.readAt > OLD
         if (p.status == "ok" && old) Hint(stringResource(R.string.portal_old))
         if (!p.busy && (old || p.status !in setOf("", "ok"))) PanelRow(stringResource(R.string.portal_type)) { EnterBattery(car) }

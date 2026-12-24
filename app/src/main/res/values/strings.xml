@@ -456,4 +456,7 @@
     <string name="portal_offline_sub">Check your signal and try again.</string>
     <string name="done">Done</string>
     <string name="try_again">Try again</string>
+    <string name="portal_nolevel">Connected, but none of the car\'s files have a battery level yet. A parked car leaves it out. Take a short drive or start charging, then try again after about 15 minutes.</string>
+    <string name="portal_busy">Asking Volkswagen. The first time can take a minute.</string>
+    <string name="portal_checked">Asked Volkswagen at %1$s. The car sends new data every 15 minutes at most.</string>
 </resources>

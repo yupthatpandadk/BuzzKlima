@@ -19,7 +19,7 @@ import kotlin.math.roundToInt
  */
 @SuppressLint("StaticFieldLeak")   // application context
 object PortalStore {
-    /** status: "" not tried yet, ok, auth, norequest, novehicle, nodata, throttled, network, portal */
+    /** status: "" not tried yet, ok, auth, norequest, novehicle, nodata (no files), nolevel (files without it), throttled, network, portal */
     data class State(
         val signedIn: Boolean = false,
         val status: String = "",
@@ -28,10 +28,11 @@ object PortalStore {
         val readAt: Long = 0,                        // when the car sent the newest battery level, 0 = never
         val cars: Map<String, String> = emptyMap(),  // vin to name
         val vin: String = "",
+        val code: String = "",                       // HTTP error from Volkswagen, for "portal"
     )
 
     private const val EVERY = 10 * 60_000L
-    private val SETTING_UP = setOf("norequest", "novehicle", "nodata")
+    private val SETTING_UP = setOf("norequest", "novehicle", "nodata", "nolevel")
     private lateinit var ctx: Context
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val _flow = MutableStateFlow(State())
@@ -49,6 +50,7 @@ object PortalStore {
             readAt = if (snap.has("soc")) snap.optLong("socAt") else 0,
             cars = vins?.keys()?.asSequence()?.associateWith { vins.optString(it) } ?: emptyMap(),
             vin = snap.optString("vin"),
+            code = Regex("error (\\d{3})").find(conn.optString("msg"))?.groupValues?.get(1).orEmpty(),
         )
     }
 
@@ -92,7 +94,7 @@ object PortalStore {
         if (_flow.value.busy) return
         val s = Store(ctx)
         val snap = s.json("snap").put("vin", vin)
-        listOf("id", "last", "soc", "socAt", "range", "outside").forEach { snap.remove(it) }
+        listOf("id", "last", "soc", "socAt", "range", "outside", "files", "empty", "read", "names").forEach { snap.remove(it) }
         s.put("snap", snap.toString()); s.remove("conn", "applied")
         reload(false); fetch()
     }
@@ -107,6 +109,7 @@ object PortalStore {
         val s = Store(ctx); val conn = s.json("conn")
         return "Buzz Klima Lite " + dk.buzzklima.app.data.Updates.installedName(ctx) + ", Android " + android.os.Build.VERSION.RELEASE +
             "\nstatus: " + conn.optString("status", "-") + " " + conn.optString("msg") +
-            "\nrenewal: " + s.get("renew", "-") + "\n\n" + s.get("trace", "")
+            "\nrenewal: " + s.get("renew", "-") + ", cars: " + _flow.value.cars.size +
+            s.json("snap").let { "\nfiles: " + it.optInt("files") + ", empty: " + it.optInt("empty") + ", read: " + it.optInt("read") + ", level: " + it.has("soc") + "\nfields: " + it.optString("names", "-") } + "\n\n" + s.get("trace", "")
     }
 }

@@ -30,7 +30,10 @@ final class Portal {
     static final String VEHICLES = "/proxy_api/consent/me/vehicles";
     static final String AGENT = "BuzzKlima/1.0";
     private static final int MAX_BYTES = 20_000_000;
-    private static final int MAX_DOWNLOADS = 6;
+    /** A sleeping car sends files with most values left out, so the newest battery level can be many files back. */
+    private static final int MAX_DOWNLOADS = 100;
+    /** Once the battery level is found, look only this much further for the range. */
+    private static final int MORE_FOR_RANGE = 4;
 
     /** kind: auth, norequest, nodata, novehicle, throttled, network, portal */
     static final class Problem extends Exception {
@@ -72,7 +75,29 @@ final class Portal {
         return false;
     }
 
+    /** One failed answer from a busy portal is not worth telling the user about. */
     private byte[] get(String path, String... headers) throws Problem {
+        for (int attempt = 0; ; attempt++) {
+            try { return once(path, headers); }
+            catch (Problem p) {
+                if (attempt >= 2 || !(p.kind.equals("busy") || p.kind.equals("network"))) {
+                    if (p.kind.equals("busy")) throw new Problem("portal", p.getMessage());
+                    throw p;
+                }
+                try { Thread.sleep(pause * (attempt + 1)); } catch (InterruptedException e) { Thread.currentThread().interrupt(); throw p; }
+            }
+        }
+    }
+    static long pause = 1500;
+
+    /** An answer that must be JSON. A web page instead means the portal wants a new sign-in. */
+    private String json(String path, String... headers) throws Problem {
+        String t = text(get(path, headers));
+        if (t.startsWith("<")) throw new Problem("auth", "The Volkswagen portal answered with a sign-in page");
+        return t;
+    }
+
+    private byte[] once(String path, String... headers) throws Problem {
         HttpURLConnection c = null;
         try {
             c = (HttpURLConnection) new URL(base + path).openConnection();
@@ -98,7 +123,7 @@ final class Portal {
             }
             if (code >= 300 && code < 400) throw new Problem("auth", "The Volkswagen sign-in has expired");
             if (code == 429) throw new Problem("throttled", "Volkswagen asked the app to slow down");
-            if (code >= 400) throw new Problem(code == 404 ? "missing" : "portal", "The Volkswagen portal answered with error " + code);
+            if (code >= 400) throw new Problem(code == 404 ? "missing" : code >= 500 ? "busy" : "portal", "The Volkswagen portal answered with error " + code);
             try (InputStream in = c.getInputStream()) { return read(in); }
         } catch (IOException | IllegalArgumentException | NullPointerException e) {
             throw new Problem("network", "Can't reach the Volkswagen portal");
@@ -148,7 +173,7 @@ final class Portal {
 
     private String identifier(String vin) throws Problem {
         try {
-            JSONObject m = new JSONObject(text(get("/proxy_api/euda-apim/datarequest/vehicles/" + vin + "/metadata/partial")));
+            JSONObject m = new JSONObject(json("/proxy_api/euda-apim/datarequest/vehicles/" + vin + "/metadata/partial"));
             String id = m.optString("Identifier", m.optString("identifier"));
             if (!id.isEmpty()) return id;
         } catch (JSONException ignored) {
@@ -158,65 +183,95 @@ final class Portal {
         throw new Problem("norequest", "The 15-minute data request isn't switched on yet");
     }
 
-    /** Returns an updated copy of {@code old}: {vin, vins, id, last, soc, socAt, range, ...}. */
+    private Map<String, String> vehicles() throws Problem {
+        String body = json(VEHICLES + "?viewPosition=FRONT_LEFT");
+        Map<String, String> vins = new LinkedHashMap<>();
+        try { findVins(body.startsWith("[") ? new JSONArray(body) : new JSONObject(body), vins); }
+        catch (JSONException e) { throw new Problem("portal", "The Volkswagen portal sent a car list the app can't read"); }
+        if (vins.isEmpty()) throw new Problem("novehicle", "No car is linked to this Volkswagen account on the portal");
+        return vins;
+    }
+
+    /**
+     * Returns an updated copy of {@code old}: {vin, vins, id, last, soc, socAt, range, ...}. Without "soc" the
+     * car hasn't sent a battery level yet; "files", "empty", "read" and "names" then tell what was there.
+     */
     JSONObject fetch(JSONObject old) throws Problem {
         try {
             JSONObject snap = new JSONObject(old.toString());
-            String vin = snap.optString("vin");
+            String vin = snap.optString("vin"), id = snap.optString("id");
+            boolean cached = !vin.isEmpty() && !id.isEmpty();
             if (vin.isEmpty()) {
-                String body = text(get(VEHICLES + "?viewPosition=FRONT_LEFT"));
-                Map<String, String> vins = new LinkedHashMap<>();
-                try { findVins(body.startsWith("[") ? new JSONArray(body) : new JSONObject(body), vins); }
-                catch (JSONException e) { throw new Problem("auth", "Volkswagen didn't accept the sign-in"); }
-                if (vins.isEmpty()) throw new Problem("novehicle", "No car is linked to this Volkswagen account on the portal");
-                vin = vins.keySet().iterator().next();
+                Map<String, String> vins = vehicles();
+                // With several cars, take the first one that shares data.
+                Problem none = null;
+                for (String v : vins.keySet()) {
+                    try { id = identifier(v); vin = v; break; }
+                    catch (Problem p) { if (!p.kind.equals("norequest")) throw p; none = p; }
+                }
+                if (vin.isEmpty()) throw none;
                 snap.put("vin", vin);
                 snap.put("vins", new JSONObject(vins));
-            }
-            String id = snap.optString("id");
-            boolean cached = !id.isEmpty();
-            if (!cached) id = identifier(vin);
-            byte[] listing;
-            try { listing = list(vin, id); }
+            } else if (!cached) id = identifier(vin);
+            String body;
+            try { body = list(vin, id); }
             catch (Problem p) {
                 if (!cached || !(p.kind.equals("missing") || p.kind.equals("portal"))) throw p;
-                id = identifier(vin); // the data request was probably recreated
-                listing = list(vin, id);
+                String now = identifier(vin); // the data request was probably recreated
+                if (now.equals(id)) throw p;
+                id = now;
+                body = list(vin, id);
             }
             snap.put("id", id);
 
-            String body = text(listing);
             JSONArray files = body.startsWith("[") ? new JSONArray(body) : new JSONObject(body).optJSONArray("files");
             List<JSONObject> usable = new ArrayList<>();
+            int empty = 0;
             for (int i = 0; files != null && i < files.length(); i++) {
                 JSONObject f = files.optJSONObject(i);
-                if (f != null && !f.optString("name").isEmpty() && !f.optString("name").endsWith("_no_content_found.zip")) usable.add(f);
+                if (f == null || f.optString("name").isEmpty()) continue;
+                if (f.optString("name").endsWith("_no_content_found.zip")) empty++; else usable.add(f);
             }
             usable.sort((a, b) -> Long.compare(created(b), created(a)));
 
             String last = snap.optString("last");
             JSONObject fresh = new JSONObject();
-            int n = 0;
+            java.util.TreeSet<String> names = new java.util.TreeSet<>();
+            int n = 0, read = 0, foundAt = -1;
             for (JSONObject f : usable) {
                 String name = f.optString("name");
-                if (name.equals(last) || n >= MAX_DOWNLOADS || (fresh.has("soc") && fresh.has("range"))) break;
-                byte[] zip = get("/proxy_api/euda-apim/datadelivery/vehicles/" + vin + "/" + enc(id) + "/download", "filename", name, "type", "partial");
-                try { Dataset.parse(unzipJson(zip)).fill(fresh, created(f)); } catch (IOException | JSONException ignored) { }
+                if (name.equals(last) || n >= MAX_DOWNLOADS || (fresh.has("soc") && (fresh.has("range") || n - foundAt > MORE_FOR_RANGE))) break;
                 n++;
+                try {
+                    byte[] zip = get("/proxy_api/euda-apim/datadelivery/vehicles/" + vin + "/" + enc(id) + "/download", "filename", name, "type", "partial");
+                    Dataset d = Dataset.parse(unzipJson(zip));
+                    d.fill(fresh, created(f));
+                    if (!fresh.has("soc")) d.names(names);
+                    read++;
+                } catch (IOException | JSONException ignored) {
+                } catch (Problem p) {
+                    // One bad file must not hide the others, and a level already found is worth keeping.
+                    if (fresh.has("soc")) break;
+                    if (!p.kind.equals("missing") && !p.kind.equals("portal")) throw p;
+                }
+                if (fresh.has("soc") && foundAt < 0) foundAt = n;
             }
-            if (!usable.isEmpty()) snap.put("last", usable.get(0).optString("name"));
+            // If nothing could be read, the same files are tried again next time.
+            if (read > 0) snap.put("last", usable.get(0).optString("name"));
+            snap.put("files", usable.size()); snap.put("empty", empty); snap.put("read", read);
+            if (!names.isEmpty()) snap.put("names", String.join(", ", names));
             // An older battery reading must never replace a newer one.
             if (fresh.has("soc") && fresh.optLong("socAt") < snap.optLong("socAt")) { fresh.remove("soc"); fresh.remove("socAt"); }
             for (java.util.Iterator<String> it = fresh.keys(); it.hasNext(); ) { String k = it.next(); snap.put(k, fresh.get(k)); }
-            if (!snap.has("soc")) throw new Problem("nodata", "Connected. Waiting for the first battery reading from the car");
+            if (snap.has("soc")) snap.remove("names");
             return snap;
         } catch (JSONException e) {
             throw new Problem("portal", "The Volkswagen portal sent something the app can't read");
         }
     }
 
-    private byte[] list(String vin, String id) throws Problem {
-        return get("/proxy_api/euda-apim/datadelivery/vehicles/" + vin + "/" + enc(id) + "/list", "type", "partial", "traceid", "buzzklima-" + UUID.randomUUID());
+    private String list(String vin, String id) throws Problem {
+        return json("/proxy_api/euda-apim/datadelivery/vehicles/" + vin + "/" + enc(id) + "/list", "type", "partial", "traceid", "buzzklima-" + UUID.randomUUID());
     }
 
     private static String enc(String s) {
