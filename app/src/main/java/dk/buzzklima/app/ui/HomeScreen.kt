@@ -326,7 +326,6 @@ private fun ChargerSearch(s: Settings) {
     var status by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var me by remember { mutableStateOf<Pair<Double, Double>?>(null) }
-    var showMap by remember { mutableStateOf(false) }
 
     fun search(lat: Double, lon: Double, from: String) {
         scope.launch {
@@ -360,8 +359,7 @@ private fun ChargerSearch(s: Settings) {
     val here = me
     if (list.isNotEmpty() && here != null) {
         Spacer(Modifier.height(12.dp))
-        ChargerMapCard(list, here) { showMap = true }
-        if (showMap) ChargerMapDialog(list, here) { showMap = false }
+        ChargerMapCard(list, here) { ChargerMap.open.value = ChargerMap.Open(list, here) }
     }
     ChargerList(list.take(5), s.chargerKm)
     Spacer(Modifier.height(10.dp))

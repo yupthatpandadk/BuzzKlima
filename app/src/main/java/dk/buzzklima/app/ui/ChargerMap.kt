@@ -1,5 +1,6 @@
 package dk.buzzklima.app.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,10 +17,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -51,8 +54,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import dk.buzzklima.app.R
 import dk.buzzklima.app.data.Camera
 import dk.buzzklima.app.data.Charger
@@ -184,12 +185,27 @@ private fun MapCredit(modifier: Modifier) = Text(
     modifier = modifier.background(C.Bg.copy(alpha = .75f)).padding(horizontal = 6.dp, vertical = 3.dp),
 )
 
-/** The big map: move around, search where you are looking, and choose a charger. */
-@Composable
-fun ChargerMapDialog(start: List<Charger>, me: Pair<Double, Double>, onClose: () -> Unit) {
-    Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) { ChargerMapScreen(start, me, onClose = onClose) }
+/** What the big map shows, or null when it is closed. */
+object ChargerMap {
+    data class Open(val chargers: List<Charger>, val me: Pair<Double, Double>)
+    val open = kotlinx.coroutines.flow.MutableStateFlow<Open?>(null)
 }
 
+/**
+ * The big map, on top of the whole app. It is part of the main window and not a dialog: a dialog starts below
+ * the status bar on some phones but is as tall as the screen, which pushed the buttons off the bottom.
+ */
+@Composable
+fun ChargerMapOverlay() {
+    val o by ChargerMap.open.collectAsState()
+    val now = o ?: return
+    fun close() { ChargerMap.open.value = null }
+    BackHandler { close() }
+    // Surface also keeps touches from reaching the screen underneath.
+    Surface(Modifier.fillMaxSize(), color = C.Bg) { ChargerMapScreen(now.chargers, now.me) { close() } }
+}
+
+/** Move around, search where you are looking, and choose a charger. */
 @Composable
 fun ChargerMapScreen(start: List<Charger>, me: Pair<Double, Double>, chosen: Charger? = null, onClose: () -> Unit) {
     val ctx = LocalContext.current

@@ -41,7 +41,9 @@ data class Camera(val x: Double, val y: Double, val zoom: Double) {
 
     companion object {
         const val MIN = 5.0
-        const val MAX = 17.0
+        const val MAX = 20.5
+        /** The server has no closer pictures than this; beyond it the last ones are enlarged. */
+        const val MAX_TILE = 19
         private fun clamp(v: Double) = v.coerceIn(0.0, 1.0)
         fun x(lon: Double) = (lon + 180) / 360
         fun y(lat: Double) = (1 - asinh(tan(lat.coerceIn(-85.0, 85.0) * PI / 180)) / PI) / 2
@@ -74,7 +76,7 @@ object Tiles {
 
     /** Which tiles cover a view, nearest the middle first. */
     fun visible(c: Camera, widthPx: Float, heightPx: Float, tile: Float): List<Tile> {
-        val z = floor(c.zoom + 0.35).toInt().coerceIn(Camera.MIN.toInt(), Camera.MAX.toInt())
+        val z = floor(c.zoom + 0.35).toInt().coerceIn(Camera.MIN.toInt(), Camera.MAX_TILE)
         val n = 1 shl z; val size = c.world(tile) / n
         val cx = c.x * n; val cy = c.y * n
         val rx = widthPx / 2 / size; val ry = heightPx / 2 / size

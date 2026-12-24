@@ -92,7 +92,9 @@ class CampTest {
         assertTrue(c.moved(100f, 0f, tile).lon < c.lon)
         fun lonAt(k: dk.buzzklima.app.data.Camera, px: Float) = (k.x + px / k.world(tile)) * 360 - 180
         assertEquals(lonAt(c, 120f), lonAt(c.zoomed(1.7f, 120f, 40f, tile), 120f), 1e-9)
-        assertEquals(17.0, c.zoomed(1000f, 0f, 0f, tile).zoom, 0.0)
+        val near = c.zoomed(1000f, 0f, 0f, tile)
+        assertEquals(20.5, near.zoom, 0.0)
+        assertTrue(dk.buzzklima.app.data.Tiles.visible(near, 1000f, 1000f, tile).all { it.z == 19 })   // no closer pictures exist
         // Every point is inside the padded view, and one side is used fully
         val pts = listOf(55.44 to 11.79, 55.50 to 11.90, 55.40 to 11.70)
         val f = dk.buzzklima.app.data.Camera.fit(pts, 1000f, 600f, tile, 50f)
