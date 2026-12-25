@@ -42,11 +42,18 @@ data class Area(val south: Double, val west: Double, val north: Double, val east
 
 /** Campsites, motorhome parking, water, toilets and dump stations from OpenStreetMap. Same service and rules as [Chargers]. */
 object Places {
-    /** How far one search reaches to each side, at least and at most, in km. Rare things are searched for in a whole country at a time. */
-    fun reach(k: Place.Kind): Pair<Double, Double> = when (k) {
-        Place.Kind.CAMP, Place.Kind.MOTORHOME, Place.Kind.DUMP -> 25.0 to 260.0
-        Place.Kind.WATER, Place.Kind.TOILET -> 8.0 to 25.0
+    /** How far one search reaches to each side, at least and at most, in km. Rare things are searched for in a whole country at a time. Null is chargers. */
+    private fun reach(k: Place.Kind?): Pair<Double, Double> = when (k) {
+        Place.Kind.CAMP, Place.Kind.MOTORHOME, Place.Kind.DUMP -> 50.0 to 260.0
+        Place.Kind.WATER, Place.Kind.TOILET -> 12.0 to 25.0
+        null -> 25.0 to 60.0
     }
+
+    /** The area to search for a view: some way past its edges, so there is something to move into. */
+    fun searched(k: Place.Kind?, view: Area) = reach(k).let { (min, max) -> view.inner(1.6).reach(min, max) }
+
+    /** What must have been searched already for a view to need nothing new. Always inside [searched]. */
+    fun needed(k: Place.Kind?, view: Area) = reach(k).let { (min, max) -> view.reach(min * .3, max * .65) }
 
     /** One question for several kinds, each with its own area. */
     fun query(want: Map<Place.Kind, Area>): String = "[out:json][timeout:40];(" + want.entries.joinToString("") { (k, a) ->

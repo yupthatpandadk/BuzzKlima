@@ -105,12 +105,15 @@ class ExtrasTest {
         fun view(lat: Double, lon: Double, zoom: Double) = Camera(Camera.x(lon), Camera.y(lat), zoom).area(1080f, 1700f, tile)
         val v = view(56.0, 10.5, 6.6)
         assertTrue(v.contains(Area(54.8, 8.2, 57.6, 12.6)))                       // all of Denmark is on screen
-        val (min, max) = Places.reach(Place.Kind.CAMP)
-        assertTrue(v.reach(min, max).contains(Area(54.8, 8.2, 57.6, 12.6)))       // and is searched
-        val town = view(55.44, 11.79, 14.0).reach(min, max)
-        assertEquals(50.0, Chargers.distanceKm(town.south, 11.79, town.north, 11.79), 0.2)
-        assertEquals(50.0, Chargers.distanceKm(55.44, town.west, 55.44, town.east), 0.2)
-        assertEquals(520.0, view(60.0, 12.0, 5.0).reach(min, max).let { Chargers.distanceKm(it.south, 12.0, it.north, 12.0) }, 2.0)
+        val camp = Place.Kind.CAMP
+        assertTrue(Places.searched(camp, v).contains(Area(54.8, 8.2, 57.6, 12.6)))  // and is searched
+        val town = Places.searched(camp, view(55.44, 11.79, 14.0))
+        assertEquals(100.0, Chargers.distanceKm(town.south, 11.79, town.north, 11.79), 0.3)
+        assertEquals(520.0, Places.searched(camp, view(60.0, 12.0, 5.0)).let { Chargers.distanceKm(it.south, 12.0, it.north, 12.0) }, 2.0)
+        // A finished search always covers its own view, or the map would search forever.
+        for (k in Place.Kind.entries + null) for (z in 10..40) for (la in listOf(36.0, 55.4, 70.0)) view(la, 11.8, z / 2.0).let { assertTrue("$k $z $la", Places.searched(k, it).contains(Places.needed(k, it))) }
+        // Moving around town needs no new search.
+        assertTrue(town.contains(Places.needed(camp, view(55.6, 12.0, 12.0)))); assertFalse(town.contains(Places.needed(camp, view(56.2, 11.8, 12.0))))
         assertTrue(v.contains(v.inner(.7))); assertFalse(v.inner(.7).contains(v))
     }
 

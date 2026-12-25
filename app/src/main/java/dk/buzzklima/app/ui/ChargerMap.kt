@@ -269,27 +269,26 @@ fun ChargerMapScreen(
     var selected by remember { mutableStateOf(chosen) }
     // Where each thing has been looked for already. The key null is chargers.
     var done by remember { mutableStateOf<Map<Place.Kind?, List<Area>>>(buildMap {
-        if (!places) put(null, listOf(Area.around(me.first, me.second, 15.0)))
+        if (!places) put(null, listOf(Area.around(me.first, me.second, 14.0)))
         if (found != null) Place.Kind.entries.forEach { put(it, listOf(Area(-90.0, -180.0, 90.0, 180.0))) }
     }) }
     var busy by remember { mutableIntStateOf(0) }
-    var problem by remember { mutableStateOf<Int?>(null) }
-    var failed by remember { mutableStateOf(false) }
+    // When the last search failed, or 0.
+    var failedAt by remember { mutableStateOf(0L) }
     // The free search service is shared by everyone, so the map only searches by itself a limited number of times.
     var byItself by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { Tiles.trim(ctx) }
 
     val wanted: List<Place.Kind?> = (if (showChargers) listOf(null) else emptyList()) + kinds
-    fun box(k: Place.Kind?, view: Area) = (if (k == null) 15.0 to 60.0 else Places.reach(k)).let { view.reach(it.first, it.second) }
-    fun missing(view: Area) = wanted.filter { k -> box(k, view).inner(.7).let { want -> done[k].orEmpty().none { it.contains(want) } } }
+    fun missing(view: Area) = wanted.filter { k -> Places.needed(k, view).let { want -> done[k].orEmpty().none { it.contains(want) } } }
 
     fun search(view: Area) {
         val what = missing(view)
         if (busy > 0 || what.isEmpty()) return
-        busy++; problem = null
+        busy++
         scope.launch {
             try {
-                val areas = what.associateWith { box(it, view) }
+                val areas = what.associateWith { Places.searched(it, view) }
                 if (null in what) {
                     chargers = (chargers + Chargers.find(areas.getValue(null), me.first, me.second)).distinctBy { it.lat to it.lon }.sortedBy { it.km }
                     done = done + (null to done[null].orEmpty() + areas.getValue(null))
@@ -299,13 +298,9 @@ fun ChargerMapScreen(
                     others = (others + Places.find(rest, me.first, me.second)).distinctBy { Triple(it.kind, it.lat, it.lon) }.sortedBy { it.km }
                     done = done + rest.mapValues { (k, a) -> done[k].orEmpty() + a }
                 }
-                failed = false
-                fun Area.has(p: MapPoint) = p.lat in south..north && p.lon in west..east
-                val seen = (if (null in wanted) chargers else emptyList()) + others.filter { it.kind in kinds }
-                problem = if (seen.none { view.has(it) }) R.string.map_nothing_here
-                    else if (areas.any { (_, a) -> !a.contains(view.inner(.7)) }) R.string.map_zoom_in else null
+                failedAt = 0
             } catch (e: CancellationException) { throw e
-            } catch (e: Exception) { dk.buzzklima.app.data.RunLog.add("Map search failed: ${e.message}"); failed = true; problem = R.string.chargers_failed
+            } catch (e: Exception) { dk.buzzklima.app.data.RunLog.add("Map search failed: ${e.message}"); failedAt = System.currentTimeMillis()
             } finally { busy-- }
         }
     }
@@ -325,26 +320,40 @@ fun ChargerMapScreen(
             val c = cam ?: rememberFit(start, me, size)
             val view = c.area(size.width, size.height, tileSize())
             val stale = missing(view).isNotEmpty()
-            // Searches by itself when the map has stood still for a moment.
-            LaunchedEffect(view, wanted, busy == 0) {
-                if (!stale || busy > 0 || failed || byItself >= 12) return@LaunchedEffect
-                delay(if (byItself == 0) 100 else 900)
-                byItself++; search(view)
+            val viewNow by rememberUpdatedState(view)
+            val missingNow by rememberUpdatedState(::missing)
+            val searchNow by rememberUpdatedState(::search)
+            // Searches while the map moves, one at a time. Each search reaches past the edge of the screen, so most moves need none.
+            LaunchedEffect(Unit) {
+                while (byItself < 40) {
+                    if (busy == 0 && System.currentTimeMillis() - failedAt > 20_000 && missingNow(viewNow).isNotEmpty()) {
+                        byItself++; searchNow(viewNow); delay(1_500)
+                    }
+                    delay(200)
+                }
+            }
+            val problem = when {
+                busy > 0 -> null
+                failedAt > 0 -> R.string.chargers_failed
+                wanted.isEmpty() || stale -> null
+                shown.none { it.lat in view.south..view.north && it.lon in view.west..view.east } -> R.string.map_nothing_here
+                wanted.any { !Places.searched(it, view).contains(view.inner(.7)) } -> R.string.map_zoom_in
+                else -> null
             }
             Column(Modifier.fillMaxSize()) {
                 Row(Modifier.fillMaxWidth().height(60.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                     Filter(stringResource(R.string.pl_chargers), showChargers, C.Accent) {
-                        showChargers = !showChargers; selected = null; problem = null; failed = false
+                        showChargers = !showChargers; selected = null; failedAt = 0
                     }
                     kindNames.forEach { (k, name) -> Filter(stringResource(name), k in kinds, placeBlue) {
                         kinds = if (k in kinds) kinds - k else kinds + k
-                        selected = null; problem = null; failed = false
+                        selected = null; failedAt = 0
                     } }
                 }
                 MapView(shown, me, c, size, selected, Modifier.weight(1f).fillMaxWidth(), onCamera = { cam = it }, onSelect = { selected = it })
             }
             Column(Modifier.align(Alignment.TopCenter).padding(top = 72.dp, start = 12.dp, end = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                if (stale || busy > 0) Text(
+                if (busy > 0 || (stale && (failedAt > 0 || byItself >= 40))) Text(
                     stringResource(if (busy > 0) R.string.map_searching else R.string.map_search_here), style = T.body.copy(color = C.Bg, fontWeight = FontWeight.SemiBold),
                     modifier = Modifier.clip(RoundedCornerShape(50)).background(C.Accent).clickable(enabled = busy == 0) { search(view) }.padding(horizontal = 18.dp, vertical = 11.dp))
                 problem?.let {
