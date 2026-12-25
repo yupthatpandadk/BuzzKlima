@@ -40,13 +40,14 @@ object Chargers {
         parse(fetch(query(lat, lon, 15)), lat, lon).ifEmpty { parse(fetch(query(lat, lon, 50)), lat, lon) }
     }
 
-    /** Everything around a place on the map; distances are from where the user is. */
-    suspend fun around(lat: Double, lon: Double, fromLat: Double, fromLon: Double): List<Charger> =
-        withContext(Dispatchers.IO) { parse(fetch(query(lat, lon, 15)), fromLat, fromLon) }
+    /** Everything in a part of the map; distances are from where the user is. */
+    suspend fun find(a: Area, fromLat: Double, fromLon: Double): List<Charger> = withContext(Dispatchers.IO) {
+        parse(fetch("[out:json][timeout:40];nwr[\"amenity\"=\"charging_station\"]($a);out center tags 4000;"), fromLat, fromLon, 4000)
+    }
 
     internal fun fetch(q: String): String {
         val c = URL(URL_API).openConnection() as HttpURLConnection
-        c.connectTimeout = 10_000; c.readTimeout = 25_000
+        c.connectTimeout = 10_000; c.readTimeout = 45_000
         c.requestMethod = "POST"; c.doOutput = true
         c.setRequestProperty("User-Agent", "BuzzKlima/${BuildConfig.VERSION_NAME} (Android; github.com/yupthatpandadk/BuzzKlima-releases)")
         c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")

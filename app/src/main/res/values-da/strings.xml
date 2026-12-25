@@ -418,9 +418,8 @@
     <string name="map_title">Kort</string>
     <string name="map_legend">Gul er hurtig. Tallet er kW.</string>
     <string name="map_desc">Kort med %1$d steder</string>
-    <string name="map_hint">Tryk på et mærke for at se det. Træk for at flytte, knib for at zoome.</string>
+    <string name="map_hint">Tryk på et mærke for at se det, eller på et tal for at zoome ind.</string>
     <string name="map_search_here">Søg her</string>
-    <string name="map_none_here">Ingen ladere fundet her.</string>
     <string name="map_drive">Kør dertil</string>
     <string name="map_use">Brug afstanden</string>
     <!-- Battery level from Volkswagen's data portal (Lite only) -->
@@ -569,4 +568,5 @@
     <string name="backup_loaded">Hentet. Nye pladser: %1$d. Nye ture: %2$d.</string>
     <string name="backup_load_failed">Filen kunne ikke læses. Vælg en sikkerhedskopi fra Buzz Klima. Dine data er ikke ændret.</string>
     <string name="backup_running">Stop klimaet først.</string>
+    <string name="map_zoom_in">Zoomet langt ud: Der søges kun omkring midten af kortet.</string>
 </resources>

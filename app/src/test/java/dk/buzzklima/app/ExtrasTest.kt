@@ -15,9 +15,8 @@ class ExtrasTest {
     private fun at(s: String) = LocalDateTime.parse(s).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
     @Test fun places() {
-        val q = Places.query(55.4412, 11.7933)
-        assertTrue(q.contains("nwr(around:30000,55.441,11.793)[\"tourism\"~\"^(camp_site|caravan_site)$\"];"))
-        assertEquals(q.count { it == '(' }, q.count { it == ')' })
+        val q = Places.query(mapOf(Place.Kind.CAMP to Area(54.5, 8.0, 57.8, 12.7), Place.Kind.WATER to Area.around(55.0, 12.0, 11.12)))
+        assertEquals("[out:json][timeout:40];(nwr[\"tourism\"=\"camp_site\"](54.500,8.000,57.800,12.700);nwr[\"amenity\"=\"drinking_water\"](54.900,11.826,55.100,12.174););out center tags 5000;", q)
         fun el(lat: Double, tags: String, center: Boolean = false) =
             if (center) """{"type":"way","center":{"lat":$lat,"lon":12.0},"tags":{$tags}}""" else """{"type":"node","lat":$lat,"lon":12.0,"tags":{$tags}}"""
         val l = Places.parse("""{"elements":[""" + listOf(
@@ -28,7 +27,7 @@ class ExtrasTest {
             el(55.03, """"tourism":"camp_site","access":"private""""),
             el(55.03, """"tourism":"camp_site","caravans":"no""""),
             el(55.04, """"amenity":"sanitary_dump_station""""),
-        ).joinToString(",") + "]}", 55.0, 12.0, 55.0, 12.0)
+        ).joinToString(",") + "]}", 55.0, 12.0)
         assertEquals(listOf(Place.Kind.WATER, Place.Kind.MOTORHOME, Place.Kind.DUMP, Place.Kind.CAMP), l.map { it.kind })
         assertEquals("Skovly", l.last().name); assertEquals(15, l.last().km)     // 11.1 km x 1.3
         assertEquals(setOf(Place.Has.FEE, Place.Has.POWER, Place.Has.TOILET), l.last().has)
@@ -99,5 +98,29 @@ class ExtrasTest {
         assertFalse(same.add(50, 150, 0)); assertTrue(same.add(50, 150, 2_500))
         val noRange = dk.buzzklima.app.automation.Settled(-1)
         assertFalse(noRange.add(50, -1, 0)); assertFalse(noRange.add(50, -1, 1_000)); assertFalse(noRange.add(50, 150, 1_100)); assertTrue(noRange.add(50, 150, 1_800))
+    }
+
+    @Test fun searchFollowsTheMap() {
+        val tile = 570f                                                          // a phone with density 3: 1080 x 1700 pixels of map
+        fun view(lat: Double, lon: Double, zoom: Double) = Camera(Camera.x(lon), Camera.y(lat), zoom).area(1080f, 1700f, tile)
+        val v = view(56.0, 10.5, 6.6)
+        assertTrue(v.contains(Area(54.8, 8.2, 57.6, 12.6)))                       // all of Denmark is on screen
+        val (min, max) = Places.reach(Place.Kind.CAMP)
+        assertTrue(v.reach(min, max).contains(Area(54.8, 8.2, 57.6, 12.6)))       // and is searched
+        val town = view(55.44, 11.79, 14.0).reach(min, max)
+        assertEquals(50.0, Chargers.distanceKm(town.south, 11.79, town.north, 11.79), 0.2)
+        assertEquals(50.0, Chargers.distanceKm(55.44, town.west, 55.44, town.east), 0.2)
+        assertEquals(520.0, view(60.0, 12.0, 5.0).reach(min, max).let { Chargers.distanceKm(it.south, 12.0, it.north, 12.0) }, 2.0)
+        assertTrue(v.contains(v.inner(.7))); assertFalse(v.inner(.7).contains(v))
+    }
+
+    @Test fun pinsAreGrouped() {
+        fun p(lat: Double, lon: Double) = Place("", lat, lon, 1, Place.Kind.CAMP)
+        val l = listOf(p(55.44, 11.79), p(55.45, 11.80), p(56.15, 10.20))
+        assertEquals(listOf(2, 1), Cluster.of(l, 7.0, 190.0).map { it.points.size })
+        assertEquals(3, Cluster.of(l, 14.0, 190.0).size)
+        val many = (0 until 4000).map { p(54.5 + it % 63 * .05, 8.0 + it / 63 * .07) }
+        val t = System.nanoTime(); val c = Cluster.of(many, 6.5, 190.0)
+        assertEquals(4000, c.sumOf { it.points.size }); assertTrue(c.size < 200); assertTrue((System.nanoTime() - t) / 1e6 < 500)
     }
 }

@@ -36,6 +36,12 @@ data class Camera(val x: Double, val y: Double, val zoom: Double) {
         return Camera(clamp(x + fx / a - fx / b), clamp(y + fy / a - fy / b), z)
     }
 
+    /** What a screen of this size shows. */
+    fun area(widthPx: Float, heightPx: Float, tile: Float): Area {
+        val w = widthPx / 2 / world(tile); val h = heightPx / 2 / world(tile)
+        return Area(copy(y = clamp(y + h)).lat, copy(x = clamp(x - w)).lon, copy(y = clamp(y - h)).lat, copy(x = clamp(x + w)).lon)
+    }
+
     val lat: Double get() = atan(sinh(PI * (1 - 2 * y))) * 180 / PI
     val lon: Double get() = x * 360 - 180
 

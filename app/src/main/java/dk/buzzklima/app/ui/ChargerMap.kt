@@ -59,9 +59,11 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dk.buzzklima.app.R
+import dk.buzzklima.app.data.Area
 import dk.buzzklima.app.data.Camera
 import dk.buzzklima.app.data.Charger
 import dk.buzzklima.app.data.Chargers
+import dk.buzzklima.app.data.Cluster
 import dk.buzzklima.app.data.MapPoint
 import dk.buzzklima.app.data.Place
 import dk.buzzklima.app.data.Places
@@ -112,12 +114,17 @@ fun MapView(
         tiles.forEach { t -> if (Tiles.ready(t) == null) launch { if (Tiles.load(ctx, t) != null) loaded++ } }
     }
     val current by rememberUpdatedState(cam)
-    val shown by rememberUpdatedState(points)
+    // Half steps of zoom, so the groups don't flicker while pinching. The chosen pin is never hidden in a group.
+    val step = floor(cam.zoom * 2) / 2
+    val clusters = remember(points, selected, if (onCamera == null) 99.0 else step) {
+        Cluster.of(points.filter { it != selected }, if (onCamera == null) 99.0 else step, TILE.toDouble()) + listOfNotNull(selected?.let { Cluster(it, Camera.x(it.lon), Camera.y(it.lat)) })
+    }
+    val shown by rememberUpdatedState(clusters)
     val move by rememberUpdatedState(onCamera)
     val pick by rememberUpdatedState(onSelect)
 
-    fun at(c: Camera, lat: Double, lon: Double, s: Size) = Offset(
-        ((Camera.x(lon) - c.x) * c.world(tile)).toFloat() + s.width / 2, ((Camera.y(lat) - c.y) * c.world(tile)).toFloat() + s.height / 2)
+    fun put(c: Camera, x: Double, y: Double, s: Size) = Offset(((x - c.x) * c.world(tile)).toFloat() + s.width / 2, ((y - c.y) * c.world(tile)).toFloat() + s.height / 2)
+    fun at(c: Camera, lat: Double, lon: Double, s: Size) = put(c, Camera.x(lon), Camera.y(lat), s)
 
     var m = modifier.clipToBounds().background(C.Inner)
     if (onCamera != null) m = m
@@ -132,8 +139,9 @@ fun MapView(
                 onTap = { p ->
                     val c = current
                     val s = Size(this.size.width.toFloat(), this.size.height.toFloat())
-                    pick(shown.map { it to at(c, it.lat, it.lon, s).let { o -> hypot(o.x - p.x, o.y - 17 * density - p.y) } }
-                        .minByOrNull { it.second }?.takeIf { it.second < 30 * density }?.first)
+                    val hit = shown.map { it to put(c, it.x, it.y, s).let { o -> hypot(o.x - p.x, o.y - 17 * density - p.y) } }
+                        .minByOrNull { it.second }?.takeIf { it.second < 30 * density }?.first
+                    if (hit != null && hit.points.size > 1) move?.invoke(Camera(hit.x, hit.y, (c.zoom + 2).coerceAtMost(Camera.MAX))) else pick(hit?.points?.first())
                 },
             )
         }
@@ -153,9 +161,19 @@ fun MapView(
         val here = at(c, me.first, me.second, this.size)
         drawCircle(C.Green.copy(alpha = .25f), 16 * u, here); drawCircle(C.Text, 8 * u, here); drawCircle(C.Green, 5.5f * u, here)
         // The furthest first, so near ones and the chosen one end up on top.
-        points.sortedBy { if (it == selected) -1 else it.km }.reversed().forEach { ch ->
-            val p = at(c, ch.lat, ch.lon, this.size)
+        clusters.sortedBy { if (it.points[0] == selected) -1 else it.points[0].km }.reversed().forEach { group ->
+            val ch = group.points[0]
+            val p = put(c, group.x, group.y, this.size)
             if (p.x < -60 * u || p.y < -20 * u || p.x > this.size.width + 60 * u || p.y > this.size.height + 60 * u) return@forEach
+            if (group.points.size > 1) {
+                val n = group.points.size
+                val big = (if (n < 10) 16 else if (n < 100) 19 else 23) * u; val at = Offset(p.x, p.y - 17 * u)
+                val color = if (group.points.any { it is Place }) placeBlue else if (group.points.any { it is Charger && it.fast }) C.Accent else C.Muted
+                drawCircle(color.copy(alpha = .35f), big + 5 * u, at); drawCircle(color, big, at); drawCircle(C.Bg, big, at, style = Stroke(1.5f * u))
+                val t = measure.measure("$n", T.small.copy(fontSize = 13.sp, color = C.Bg, fontWeight = FontWeight.Bold))
+                drawText(t, topLeft = Offset(at.x - t.size.width / 2f, at.y - t.size.height / 2f))
+                return@forEach
+            }
             val on = ch == selected
             val fill = if (on) C.Roof else if (ch is Place) placeBlue else if ((ch as Charger).fast) C.Accent else C.Muted
             val r = (if (on) 17 else 14) * u; val mid = Offset(p.x, p.y - r - 7 * u)
@@ -183,7 +201,8 @@ fun MapView(
 
 /** A map tile's size on screen: a little smaller than the picture itself on most phones, so it stays sharp. */
 @Composable
-private fun tileSize() = 190 * LocalDensity.current.density
+private fun tileSize() = TILE * LocalDensity.current.density
+private const val TILE = 190
 
 /** The view that shows the five nearest chargers and the user. */
 @Composable
@@ -248,33 +267,48 @@ fun ChargerMapScreen(
     var kinds by remember { mutableStateOf(if (places) setOf(Place.Kind.CAMP, Place.Kind.MOTORHOME) else emptySet()) }
     var cam by remember { mutableStateOf<Camera?>(null) }
     var selected by remember { mutableStateOf(chosen) }
-    // Where each kind of search was last done, or null.
-    var chargersAt by remember { mutableStateOf(me.takeIf { !places }) }
-    var othersAt by remember { mutableStateOf(me.takeIf { found != null }) }
+    // Where each thing has been looked for already. The key null is chargers.
+    var done by remember { mutableStateOf<Map<Place.Kind?, List<Area>>>(buildMap {
+        if (!places) put(null, listOf(Area.around(me.first, me.second, 15.0)))
+        if (found != null) Place.Kind.entries.forEach { put(it, listOf(Area(-90.0, -180.0, 90.0, 180.0))) }
+    }) }
     var busy by remember { mutableIntStateOf(0) }
     var problem by remember { mutableStateOf<Int?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    // The free search service is shared by everyone, so the map only searches by itself a limited number of times.
+    var byItself by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { Tiles.trim(ctx) }
 
-    fun job(work: suspend () -> Unit) {
-        busy++; problem = null; selected = null
+    val wanted: List<Place.Kind?> = (if (showChargers) listOf(null) else emptyList()) + kinds
+    fun box(k: Place.Kind?, view: Area) = (if (k == null) 15.0 to 60.0 else Places.reach(k)).let { view.reach(it.first, it.second) }
+    fun missing(view: Area) = wanted.filter { k -> box(k, view).inner(.7).let { want -> done[k].orEmpty().none { it.contains(want) } } }
+
+    fun search(view: Area) {
+        val what = missing(view)
+        if (busy > 0 || what.isEmpty()) return
+        busy++; problem = null
         scope.launch {
-            try { work() } catch (e: CancellationException) { throw e
-            } catch (e: Exception) { problem = R.string.chargers_failed } finally { busy-- }
+            try {
+                val areas = what.associateWith { box(it, view) }
+                if (null in what) {
+                    chargers = (chargers + Chargers.find(areas.getValue(null), me.first, me.second)).distinctBy { it.lat to it.lon }.sortedBy { it.km }
+                    done = done + (null to done[null].orEmpty() + areas.getValue(null))
+                }
+                val rest = areas.entries.mapNotNull { (k, a) -> k?.let { it to a } }.toMap()
+                if (rest.isNotEmpty()) {
+                    others = (others + Places.find(rest, me.first, me.second)).distinctBy { Triple(it.kind, it.lat, it.lon) }.sortedBy { it.km }
+                    done = done + rest.mapValues { (k, a) -> done[k].orEmpty() + a }
+                }
+                failed = false
+                fun Area.has(p: MapPoint) = p.lat in south..north && p.lon in west..east
+                val seen = (if (null in wanted) chargers else emptyList()) + others.filter { it.kind in kinds }
+                problem = if (seen.none { view.has(it) }) R.string.map_nothing_here
+                    else if (areas.any { (_, a) -> !a.contains(view.inner(.7)) }) R.string.map_zoom_in else null
+            } catch (e: CancellationException) { throw e
+            } catch (e: Exception) { dk.buzzklima.app.data.RunLog.add("Map search failed: ${e.message}"); failed = true; problem = R.string.chargers_failed
+            } finally { busy-- }
         }
     }
-    fun findChargers(lat: Double, lon: Double) = job {
-        val new = Chargers.around(lat, lon, me.first, me.second)
-        chargers = (chargers + new).distinctBy { it.lat to it.lon }.sortedBy { it.km }
-        chargersAt = lat to lon
-        if (new.isEmpty()) problem = R.string.map_none_here
-    }
-    fun findOthers(lat: Double, lon: Double) = job {
-        val new = Places.around(lat, lon, me.first, me.second)
-        others = (others + new).distinctBy { Triple(it.kind, it.lat, it.lon) }.sortedBy { it.km }
-        othersAt = lat to lon
-        if (new.none { it.kind in kinds }) problem = R.string.map_nothing_here
-    }
-    if (places && found == null) LaunchedEffect(Unit) { findOthers(me.first, me.second) }
 
     val shown = (if (showChargers) chargers else emptyList()) + others.filter { it.kind in kinds }
     Column(Modifier.fillMaxSize().background(C.Bg).systemBarsPadding()) {
@@ -289,20 +323,22 @@ fun ChargerMapScreen(
             val size = Size(constraints.maxWidth.toFloat(), (constraints.maxHeight - 60 * LocalDensity.current.density).coerceAtLeast(1f))
             // Until the user moves the map it shows the chargers from the list.
             val c = cam ?: rememberFit(start, me, size)
-            fun far(at: Pair<Double, Double>?) = at == null || Chargers.distanceKm(c.lat, c.lon, at.first, at.second) > 8
-            val stale = (showChargers && far(chargersAt)) || (kinds.isNotEmpty() && far(othersAt))
+            val view = c.area(size.width, size.height, tileSize())
+            val stale = missing(view).isNotEmpty()
+            // Searches by itself when the map has stood still for a moment.
+            LaunchedEffect(view, wanted, busy == 0) {
+                if (!stale || busy > 0 || failed || byItself >= 12) return@LaunchedEffect
+                delay(if (byItself == 0) 100 else 900)
+                byItself++; search(view)
+            }
             Column(Modifier.fillMaxSize()) {
                 Row(Modifier.fillMaxWidth().height(60.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                     Filter(stringResource(R.string.pl_chargers), showChargers, C.Accent) {
-                        showChargers = !showChargers; selected = null; problem = null
-                        if (showChargers && chargersAt == null) findChargers(c.lat, c.lon)
+                        showChargers = !showChargers; selected = null; problem = null; failed = false
                     }
                     kindNames.forEach { (k, name) -> Filter(stringResource(name), k in kinds, placeBlue) {
                         kinds = if (k in kinds) kinds - k else kinds + k
-                        selected = null; problem = null
-                        if (k in kinds) {
-                            if (othersAt == null) { if (busy == 0) findOthers(c.lat, c.lon) } else if (others.none { it.kind == k }) problem = R.string.map_nothing_here
-                        }
+                        selected = null; problem = null; failed = false
                     } }
                 }
                 MapView(shown, me, c, size, selected, Modifier.weight(1f).fillMaxWidth(), onCamera = { cam = it }, onSelect = { selected = it })
@@ -310,10 +346,7 @@ fun ChargerMapScreen(
             Column(Modifier.align(Alignment.TopCenter).padding(top = 72.dp, start = 12.dp, end = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 if (stale || busy > 0) Text(
                     stringResource(if (busy > 0) R.string.map_searching else R.string.map_search_here), style = T.body.copy(color = C.Bg, fontWeight = FontWeight.SemiBold),
-                    modifier = Modifier.clip(RoundedCornerShape(50)).background(C.Accent).clickable(enabled = busy == 0) {
-                        if (showChargers && far(chargersAt)) findChargers(c.lat, c.lon)
-                        if (kinds.isNotEmpty() && far(othersAt)) findOthers(c.lat, c.lon)
-                    }.padding(horizontal = 18.dp, vertical = 11.dp))
+                    modifier = Modifier.clip(RoundedCornerShape(50)).background(C.Accent).clickable(enabled = busy == 0) { search(view) }.padding(horizontal = 18.dp, vertical = 11.dp))
                 problem?.let {
                     Spacer(Modifier.height(8.dp))
                     Hint(stringResource(it), Modifier.clip(RoundedCornerShape(10.dp)).background(C.Bg.copy(alpha = .9f)).padding(horizontal = 12.dp, vertical = 8.dp), C.Text)

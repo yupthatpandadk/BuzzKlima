@@ -5,6 +5,9 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.util.Locale
 import kotlin.math.ceil
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.pow
 
 /** Something with a pin on the map. [km] is an estimate of the drive. */
 interface MapPoint { val name: String; val lat: Double; val lon: Double; val km: Int }
@@ -17,25 +20,50 @@ data class Place(
     enum class Has { FEE, FREE, POWER, WATER, TOILET, DUMP }
 }
 
+/** A rectangle on the map, in degrees. */
+data class Area(val south: Double, val west: Double, val north: Double, val east: Double) {
+    val lat get() = (south + north) / 2
+    val lon get() = (west + east) / 2
+    fun contains(o: Area) = o.south >= south && o.north <= north && o.west >= west && o.east <= east
+    /** The middle part, [f] of the width and height. */
+    fun inner(f: Double) = Area(lat - (north - south) / 2 * f, lon - (east - west) / 2 * f, lat + (north - south) / 2 * f, lon + (east - west) / 2 * f)
+    /** The same middle, reaching at least [min] and at most [max] km to each side. */
+    fun reach(min: Double, max: Double): Area {
+        val perLon = KM * cos(lat * Math.PI / 180).coerceAtLeast(.05)
+        val h = ((north - south) / 2 * KM).coerceIn(min, max) / KM; val w = ((east - west) / 2 * perLon).coerceIn(min, max) / perLon
+        return Area(lat - h, lon - w, lat + h, lon + w)
+    }
+    override fun toString() = String.format(Locale.ROOT, "%.3f,%.3f,%.3f,%.3f", south, west, north, east)
+    companion object {
+        private const val KM = 111.2
+        fun around(lat: Double, lon: Double, km: Double) = Area(lat, lon, lat, lon).reach(km, km)
+    }
+}
+
 /** Campsites, motorhome parking, water, toilets and dump stations from OpenStreetMap. Same service and rules as [Chargers]. */
 object Places {
-    private const val EACH = 60
-
-    fun query(lat: Double, lon: Double): String {
-        fun near(m: Int) = String.format(Locale.ROOT, "nwr(around:%d,%.3f,%.3f)", m, lat, lon)
-        return "[out:json][timeout:20];(" +
-            near(30_000) + "[\"tourism\"~\"^(camp_site|caravan_site)$\"];" +
-            near(30_000) + "[\"amenity\"=\"parking\"][\"motorhome\"~\"^(yes|designated)$\"];" +
-            near(30_000) + "[\"amenity\"=\"sanitary_dump_station\"];" +
-            near(10_000) + "[\"amenity\"~\"^(drinking_water|toilets)$\"];" +
-            ");out center tags 800;"
+    /** How far one search reaches to each side, at least and at most, in km. Rare things are searched for in a whole country at a time. */
+    fun reach(k: Place.Kind): Pair<Double, Double> = when (k) {
+        Place.Kind.CAMP, Place.Kind.MOTORHOME, Place.Kind.DUMP -> 25.0 to 260.0
+        Place.Kind.WATER, Place.Kind.TOILET -> 8.0 to 25.0
     }
 
-    suspend fun around(lat: Double, lon: Double, fromLat: Double, fromLon: Double): List<Place> =
-        withContext(Dispatchers.IO) { parse(Chargers.fetch(query(lat, lon)), lat, lon, fromLat, fromLon) }
+    /** One question for several kinds, each with its own area. */
+    fun query(want: Map<Place.Kind, Area>): String = "[out:json][timeout:40];(" + want.entries.joinToString("") { (k, a) ->
+        when (k) {
+            Place.Kind.CAMP -> listOf("[\"tourism\"=\"camp_site\"]")
+            Place.Kind.MOTORHOME -> listOf("[\"tourism\"=\"caravan_site\"]", "[\"motorhome\"=\"designated\"][\"amenity\"=\"parking\"]", "[\"motorhome\"=\"yes\"][\"amenity\"=\"parking\"]")
+            Place.Kind.WATER -> listOf("[\"amenity\"=\"drinking_water\"]")
+            Place.Kind.TOILET -> listOf("[\"amenity\"=\"toilets\"]")
+            Place.Kind.DUMP -> listOf("[\"amenity\"=\"sanitary_dump_station\"]")
+        }.joinToString("") { "nwr$it($a);" }
+    } + ");out center tags 5000;"
 
-    /** The [EACH] of every kind nearest to the place searched, with distances from where the user is. */
-    fun parse(json: String, lat: Double, lon: Double, fromLat: Double, fromLon: Double): List<Place> {
+    suspend fun find(want: Map<Place.Kind, Area>, fromLat: Double, fromLon: Double): List<Place> =
+        withContext(Dispatchers.IO) { parse(Chargers.fetch(query(want)), fromLat, fromLon) }
+
+    /** Nearest to the user first. */
+    fun parse(json: String, fromLat: Double, fromLon: Double): List<Place> {
         val a = JSONObject(json).optJSONArray("elements") ?: return emptyList()
         return (0 until a.length()).mapNotNull { i ->
             val e = a.getJSONObject(i)
@@ -50,7 +78,7 @@ object Places {
                 t.optString("amenity") == "sanitary_dump_station" -> Place.Kind.DUMP
                 else -> return@mapNotNull null
             }
-            if (t.optString("access") in setOf("private", "no") || t.optString("group_only") == "yes" || t.optString("disused") == "yes") return@mapNotNull null
+            if (t.optString("access") in setOf("private", "no") || t.optString("group_only") == "yes" || t.optString("backcountry") == "yes" || t.optString("disused") == "yes") return@mapNotNull null
             // Toilets inside a café or a shop are no use from the road.
             if (kind == Place.Kind.TOILET && t.optString("access") == "customers") return@mapNotNull null
             if (kind == Place.Kind.CAMP && t.optString("caravans") == "no" && t.optString("motorhome") !in setOf("yes", "designated")) return@mapNotNull null
@@ -67,6 +95,26 @@ object Places {
                 },
                 t.optString("opening_hours").takeIf { it.length <= 60 } ?: "",
             )
-        }.groupBy { it.kind }.values.flatMap { l -> l.sortedBy { Chargers.distanceKm(lat, lon, it.lat, it.lon) }.take(EACH) }.sortedBy { it.km }
+        }.distinctBy { Triple(it.kind, it.lat, it.lon) }.sortedBy { it.km }
+    }
+}
+
+/** Pins that would lie on top of each other, drawn as one. [x] and [y] are fractions of the world map, as in [Camera]. */
+class Cluster(first: MapPoint, val x: Double, val y: Double) {
+    val points = mutableListOf(first)
+
+    companion object {
+        /** Closer than this every pin is shown by itself. */
+        const val ALL = 14.0
+        fun of(points: List<MapPoint>, zoom: Double, tileDp: Double, gapDp: Double = 44.0): List<Cluster> {
+            val gap = if (zoom >= ALL) 0.0 else gapDp / (tileDp * 2.0.pow(zoom))
+            val out = ArrayList<Cluster>()
+            points.forEach { p ->
+                val x = Camera.x(p.lon); val y = Camera.y(p.lat)
+                val near = if (gap == 0.0) null else out.firstOrNull { kotlin.math.abs(it.x - x) < gap && hypot(it.x - x, it.y - y) < gap }
+                if (near != null) near.points += p else out += Cluster(p, x, y)
+            }
+            return out
+        }
     }
 }
