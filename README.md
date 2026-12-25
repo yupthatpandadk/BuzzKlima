@@ -11,6 +11,8 @@ Android 11+. English and Danish (follows the phone's language).
 | Keeps the climate running | Yes | No |
 | Battery | Read from the VW app | From Volkswagen's data portal after signing in (read-only, only while the app is open), or typed in |
 | Forecast, charger search, level tool, sun and moon, spots, packing list | Yes | Yes |
+| Map of chargers, campsites, motorhome parking, water, toilets and dump stations | Yes | Yes |
+| Departure checklist, packing list sharing, trip log, backup to a file | Yes | Yes |
 | Widgets: battery, tonight, night weather, packing list, latest spot | Yes | Yes |
 | Widget with a start button, quick-settings tile | Yes | No |
 | Test night, morning summary, evening warning | Yes | No |

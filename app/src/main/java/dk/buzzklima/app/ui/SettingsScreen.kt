@@ -214,6 +214,9 @@ fun SettingsScreen(tick: Int) {
 
         }
 
+        SectionHeader(stringResource(R.string.sec_backup))
+        BackupPanel()
+
         SectionHeader(stringResource(R.string.sec_widgets))
         SectionCard {
             var manual by remember { mutableStateOf(false) }

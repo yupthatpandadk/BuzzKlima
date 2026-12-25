@@ -89,9 +89,12 @@ object StatsStore {
         } catch (e: Exception) { emptyList() }
     }
 
+    fun add(r: SessionRecord) = merge(listOf(r))
+
+    /** Adds nights that aren't here yet. */
     @Synchronized
-    fun add(r: SessionRecord) {
-        val list = (listOf(r) + _flow.value).take(200)
+    fun merge(more: List<SessionRecord>) {
+        val list = (more + _flow.value).distinctBy { it.start }.sortedByDescending { it.start }.take(200)
         _flow.value = list
         val arr = JSONArray(); list.forEach { arr.put(it.toJson()) }
         file.writeText(arr.toString())

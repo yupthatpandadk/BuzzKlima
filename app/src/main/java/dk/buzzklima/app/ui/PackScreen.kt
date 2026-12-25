@@ -23,6 +23,12 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalContext
+import android.content.Context
+import android.content.Intent
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,34 +52,51 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dk.buzzklima.app.R
+import dk.buzzklima.app.data.ItemStore
+import dk.buzzklima.app.data.LeaveStore
 import dk.buzzklima.app.data.PackItem
 import dk.buzzklima.app.data.PackStore
 import dk.buzzklima.app.ui.theme.C
 import dk.buzzklima.app.ui.theme.T
 
 @Composable
-private fun PackItem.label(): String = PackStore.builtIn[id]?.let { stringResource(it.second) } ?: name
+private fun PackItem.label(store: ItemStore): String = store.builtIn[id]?.let { stringResource(it.second) } ?: name
 
-/** The packing list. The van on top fills up as things are ticked off. */
+private fun PackItem.label(ctx: Context, store: ItemStore): String = store.builtIn[id]?.let { ctx.getString(it.second) } ?: name
+
+/** The packing list, and the list to go through before driving off. */
 @Composable
-fun PackScreen() {
-    val items by PackStore.flow.collectAsState()
-    val groups = stringArrayResource(R.array.pack_groups)
+fun PackScreen(first: Int = 0) {
+    var which by rememberSaveable { mutableIntStateOf(first) }
+    // Ticks from an earlier stop are cleared when the list is opened again.
+    LaunchedEffect(which) { if (which == 1) LeaveStore.forget() }
+    androidx.compose.runtime.key(which) { ListPage(if (which == 0) PackStore else LeaveStore, which == 0) { which = it } }
+}
+
+/** The van on top fills up as things are ticked off. */
+@Composable
+private fun ListPage(store: ItemStore, packing: Boolean, onSwitch: (Int) -> Unit) {
+    val items by store.flow.collectAsState()
+    val groups = stringArrayResource(if (packing) R.array.pack_groups else R.array.leave_groups)
     val done = items.count { it.packed }
     val left = items.size - done
     var name by remember { mutableStateOf("") }
-    val next = items.firstOrNull { !it.packed }?.label()
+    val next = items.firstOrNull { !it.packed }?.label(store)
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Roof(
             "$done", "/${items.size}",
             if (left == 0) emptyList() else listOf(stringResource(R.string.pack_left)) +
                 groups.indices.mapNotNull { g -> items.count { it.group == g && !it.packed }.takeIf { it > 0 }?.let { "${groups[g]} $it" } },
-            when { items.isEmpty() -> stringResource(R.string.pack_none); left == 0 -> stringResource(R.string.pack_all)
-                left == 1 -> stringResource(R.string.pack_one); else -> stringResource(R.string.pack_many, left) },
-            if (next != null) stringResource(R.string.pack_next, next) else stringResource(if (items.isEmpty()) R.string.pack_none_sub else R.string.pack_all_sub),
+            when { items.isEmpty() -> stringResource(R.string.pack_none); left == 0 -> stringResource(if (packing) R.string.pack_all else R.string.leave_all)
+                left == 1 -> stringResource(if (packing) R.string.pack_one else R.string.leave_one); else -> stringResource(if (packing) R.string.pack_many else R.string.leave_many, left) },
+            if (next != null) stringResource(R.string.pack_next, next) else stringResource(if (items.isEmpty()) R.string.pack_none_sub else if (packing) R.string.pack_all_sub else R.string.leave_all_sub),
         )
-        Stage { Cargo(items.size, done, stringResource(R.string.pack_desc, done, items.size)) }
+        Stage {
+            Cargo(items.size, done, stringResource(R.string.pack_desc, done, items.size))
+            Spacer(Modifier.height(14.dp))
+            Segmented(listOf(stringResource(R.string.list_pack), stringResource(R.string.list_leave)), if (packing) 0 else 1, onSwitch)
+        }
         Column(Modifier.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Spacer(Modifier.height(0.dp))
             groups.forEachIndexed { g, title ->
@@ -84,7 +107,7 @@ fun PackScreen() {
                         Hint("${mine.count { it.packed }}/${mine.size}")
                     }
                     Spacer(Modifier.height(4.dp))
-                    mine.forEach { item -> ItemRow(item) }
+                    mine.forEach { item -> ItemRow(store, item) }
                 }
             }
             SectionCard {
@@ -94,25 +117,51 @@ fun PackScreen() {
                     Spacer(Modifier.width(10.dp))
                     OutlineButton(stringResource(R.string.pack_add), color = C.Accent) {
                         val n = name.trim()
-                        if (n.isNotEmpty()) { PackStore.update { it + PackItem("u${System.currentTimeMillis()}", n, PackStore.EXTRA, false) }; name = "" }
+                        if (n.isNotEmpty()) { store.update { it + PackItem("u${System.currentTimeMillis()}", n, store.extra, false) }; name = "" }
                     }
                 }
                 if (done > 0) {
                     Spacer(Modifier.height(10.dp))
-                    OutlineButton(stringResource(R.string.pack_reset), Modifier.fillMaxWidth()) { PackStore.update { l -> l.map { it.copy(packed = false) } } }
+                    OutlineButton(stringResource(if (packing) R.string.pack_reset else R.string.leave_reset), Modifier.fillMaxWidth()) { store.update { l -> l.map { it.copy(packed = false) } } }
                 }
+                if (!packing) Hint(stringResource(R.string.leave_forget), Modifier.padding(top = 10.dp))
             }
+            if (packing) SharePanel(items)
             Spacer(Modifier.height(16.dp))
         }
     }
 }
 
+/** Sends the list as ordinary text, and joins a list someone sent back. No account and no server. */
 @Composable
-private fun ItemRow(item: PackItem) {
+private fun SharePanel(items: List<PackItem>) {
+    val ctx = LocalContext.current
+    var status by remember { mutableStateOf<String?>(null) }
+    SectionCard {
+        Text(stringResource(R.string.share_title), style = T.heading)
+        Hint(stringResource(R.string.share_sub), Modifier.padding(top = 2.dp, bottom = 12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlineButton(stringResource(R.string.share_send), Modifier.weight(1f), C.Accent) {
+                val text = ItemStore.toText(ctx.getString(R.string.list_pack), items.map { it.label(ctx, PackStore) to it.packed })
+                ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
+            }
+            OutlineButton(stringResource(R.string.share_paste), Modifier.weight(1f)) {
+                val clip = ctx.getSystemService(android.content.ClipboardManager::class.java).primaryClip
+                val list = ItemStore.fromText(clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(ctx)?.toString().orEmpty())
+                status = if (list.isEmpty()) ctx.getString(R.string.share_nothing)
+                else PackStore.join(list) { it.label(ctx, PackStore) }.let { (added, ticked) -> ctx.getString(R.string.share_joined, added, ticked) }
+            }
+        }
+        status?.let { Hint(it, Modifier.padding(top = 10.dp), C.Text) }
+    }
+}
+
+@Composable
+private fun ItemRow(store: ItemStore, item: PackItem) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Row(
             Modifier.weight(1f).toggleable(item.packed, role = Role.Checkbox) { v ->
-                PackStore.update { l -> l.map { if (it.id == item.id) it.copy(packed = v) else it } }
+                store.update { l -> l.map { if (it.id == item.id) it.copy(packed = v) else it } }
             }.padding(vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -120,9 +169,9 @@ private fun ItemRow(item: PackItem) {
             Box(Modifier.size(26.dp).clip(shape).background(if (item.packed) C.Accent else Color.Transparent).border(2.dp, if (item.packed) C.Accent else C.Muted, shape),
                 contentAlignment = Alignment.Center) { if (item.packed) Text("✓", color = C.Bg, fontSize = 15.sp) }
             Spacer(Modifier.width(14.dp))
-            Text(item.label(), color = if (item.packed) C.Muted else C.Text, textDecoration = if (item.packed) TextDecoration.LineThrough else null)
+            Text(item.label(store), color = if (item.packed) C.Muted else C.Text, textDecoration = if (item.packed) TextDecoration.LineThrough else null)
         }
-        TextButton({ PackStore.update { l -> l.filterNot { it.id == item.id } } }) { Text("×", fontSize = 20.sp, color = C.Muted) }
+        TextButton({ store.update { l -> l.filterNot { it.id == item.id } } }) { Text("×", fontSize = 20.sp, color = C.Muted) }
     }
 }
 

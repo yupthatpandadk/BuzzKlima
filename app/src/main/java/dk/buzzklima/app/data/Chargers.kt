@@ -15,7 +15,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /** [km] is an estimate of the drive, not a route. [kw] is 0 when the map doesn't say. */
-data class Charger(val name: String, val lat: Double, val lon: Double, val km: Int, val kw: Int, val ccs: Boolean)
+data class Charger(override val name: String, override val lat: Double, override val lon: Double, override val km: Int, val kw: Int, val ccs: Boolean) : MapPoint
 
 /**
  * Chargers from OpenStreetMap, through the public Overpass service.
@@ -44,7 +44,7 @@ object Chargers {
     suspend fun around(lat: Double, lon: Double, fromLat: Double, fromLon: Double): List<Charger> =
         withContext(Dispatchers.IO) { parse(fetch(query(lat, lon, 15)), fromLat, fromLon) }
 
-    private fun fetch(q: String): String {
+    internal fun fetch(q: String): String {
         val c = URL(URL_API).openConnection() as HttpURLConnection
         c.connectTimeout = 10_000; c.readTimeout = 25_000
         c.requestMethod = "POST"; c.doOutput = true

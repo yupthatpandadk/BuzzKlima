@@ -133,7 +133,9 @@ fun SpotContent(reading: Triple<Double, Double, Double>?, sensor: Boolean, now: 
             }
             val lat = w.lat; val lon = w.lon
             if (lat != null && lon != null) SunPanel(lat, lon, w.place, now)
+            PlacesPanel()
             SpotsPanel()
+            TripsPanel(now)
             Spacer(Modifier.height(16.dp))
         }
     }
@@ -332,6 +334,33 @@ private fun Moon(age: Double) = Canvas(Modifier.size(38.dp)) {
         arcTo(oval, 90f, if (right == crescent) -180f else 180f, false)
         close()
     }, C.Roof)
+}
+
+/** Opens the map with campsites and the like around the user, or around the car's town. */
+@Composable
+private fun PlacesPanel() {
+    val ctx = LocalContext.current
+    val w by Weather.flow.collectAsState()
+    var status by remember { mutableStateOf<Int?>(null) }
+    fun go(allowed: Boolean) {
+        status = R.string.spot_finding
+        val done = { l: Location? ->
+            val lat = l?.latitude ?: w.lat; val lon = l?.longitude ?: w.lon
+            if (lat == null || lon == null) status = R.string.spot_no_position
+            else { status = null; ChargerMap.open.value = ChargerMap.Open(emptyList(), lat to lon, places = true) }
+        }
+        if (allowed) locate(ctx, done) else done(null)
+    }
+    val perms = arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r -> go(r.values.any { it }) }
+    SectionCard {
+        Text(stringResource(R.string.places_title), style = T.heading)
+        Hint(stringResource(R.string.places_sub), Modifier.padding(top = 2.dp, bottom = 12.dp))
+        OutlineButton(stringResource(R.string.places_find), Modifier.fillMaxWidth(), C.Accent) {
+            if (perms.any { ctx.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }) go(true) else ask.launch(perms)
+        }
+        Hint(stringResource(status ?: R.string.chargers_privacy), Modifier.padding(top = 8.dp))
+    }
 }
 
 @Composable
