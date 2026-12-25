@@ -13,6 +13,7 @@ data class CarStatus(
     val place: String = "",
     val at: Long = 0,            // when the car had these values
     val entered: Boolean = false, // typed in by the user
+    val placeAt: Long = 0,       // when the town was read
 )
 
 object CarStore {
@@ -30,6 +31,7 @@ object CarStore {
             place = prefs.getString("place", "") ?: "",
             at = prefs.getLong("at", 0),
             entered = prefs.getBoolean("entered", false),
+            placeAt = prefs.getLong("placeAt", 0),
         )
     }
 
@@ -50,11 +52,12 @@ object CarStore {
             place = place?.takeIf { it.isNotBlank() } ?: o.place,
             at = if (battery >= 0 || range >= 0 || outside != null) at else o.at,
             entered = if (battery >= 0) entered else o.entered,
+            placeAt = if (place.isNullOrBlank()) o.placeAt else at,
         )
         _flow.value = n
         prefs.edit().putInt("battery", n.battery).putInt("range", n.range)
             .apply { if (n.outside != null) putFloat("outside", n.outside.toFloat()) }
-            .putString("place", n.place).putLong("at", n.at).putBoolean("entered", n.entered).apply()
+            .putString("place", n.place).putLong("at", n.at).putBoolean("entered", n.entered).putLong("placeAt", n.placeAt).apply()
         try { listener?.invoke() } catch (_: Exception) {}
     }
 }

@@ -89,4 +89,15 @@ class ExtrasTest {
         assertEquals(emptyList<String>(), dir.walk().filter { it.isFile }.map { it.name }.toList())
         dir.deleteRecursively()
     }
+
+    @Test fun batteryMustStandStill() {
+        val new = dk.buzzklima.app.automation.Settled(50)
+        assertFalse(new.add(-1, -1, 0)); assertFalse(new.add(50, 150, 100)); assertFalse(new.add(50, 150, 2_000))
+        assertFalse(new.add(48, 144, 2_300))                       // the fresh level arrives
+        assertTrue(new.add(48, 144, 3_000))
+        val same = dk.buzzklima.app.automation.Settled(50)
+        assertFalse(same.add(50, 150, 0)); assertTrue(same.add(50, 150, 2_500))
+        val noRange = dk.buzzklima.app.automation.Settled(-1)
+        assertFalse(noRange.add(50, -1, 0)); assertFalse(noRange.add(50, -1, 1_000)); assertFalse(noRange.add(50, 150, 1_100)); assertTrue(noRange.add(50, 150, 1_800))
+    }
 }

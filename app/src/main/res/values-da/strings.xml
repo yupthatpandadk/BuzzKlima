@@ -216,6 +216,7 @@
     <string name="err_vw_missing">Volkswagen-appen er ikke installeret</string>
     <string name="err_vw_not_open">Volkswagen-appen åbnede ikke (er telefonen låst?)</string>
     <string name="err_no_buttons">Kunne ikke finde klimaknapperne i VW-appen</string>
+    <string name="err_no_battery">Kunne ikke se batteriniveauet i VW-appen. Åbn den, og tjek, at du er logget ind.</string>
     <string name="err_stop_gone">Stop-knappen forsvandt</string>
     <string name="err_press_stop">Kunne ikke trykke på Stop</string>
     <string name="err_stop_unconfirmed">VW-appen bekræftede aldrig Stop</string>

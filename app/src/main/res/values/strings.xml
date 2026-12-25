@@ -224,6 +224,7 @@
     <string name="err_vw_missing">The Volkswagen app is not installed</string>
     <string name="err_vw_not_open">The Volkswagen app did not open (is the phone locked?)</string>
     <string name="err_no_buttons">Could not find the climate buttons in the VW app</string>
+    <string name="err_no_battery">Could not see the battery level in the VW app. Open it and check that you\'re signed in.</string>
     <string name="err_stop_gone">The Stop button disappeared</string>
     <string name="err_press_stop">Could not press Stop</string>
     <string name="err_stop_unconfirmed">The VW app never confirmed Stop</string>

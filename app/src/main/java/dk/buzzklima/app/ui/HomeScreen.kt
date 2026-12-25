@@ -649,12 +649,15 @@ private fun CarPanel(canCheck: Boolean) {
                     if (checking) return@OutlineButton
                     checking = true; error = null
                     scope.launch {
-                        val r = withContext(Dispatchers.Default) { VwAutomator.peek(ctx) }
+                        // The town and outside temperature are on another page. They change slowly, so look only now and then.
+                        val town = if (s.weatherEnabled) s.weatherPlace.isBlank() && (car.place.isBlank() || System.currentTimeMillis() - car.placeAt > 6 * 3_600_000L)
+                            else car.outside == null || System.currentTimeMillis() - car.placeAt > 3 * 3_600_000L
+                        val r = withContext(Dispatchers.Default) { VwAutomator.glance(ctx, town) }
                         CarStore.update(r.battery, r.range, r.outside, r.place)
                         bringBack(ctx)
                         if (!r.ok) error = r.reason
-                        Weather.refresh()
                         checking = false
+                        Weather.refresh()
                     }
                 }
             }

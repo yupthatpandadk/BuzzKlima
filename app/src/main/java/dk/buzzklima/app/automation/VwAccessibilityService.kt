@@ -103,6 +103,12 @@ class VwAccessibilityService : AccessibilityService() {
         }
     }
 
+    /** Back, only inside the VW app and only while armed. */
+    fun back(): Boolean = armed() && foregroundPackage() == SettingsStore.value.vwPackage && performGlobalAction(GLOBAL_ACTION_BACK)
+
+    /** The phone refused to switch straight back last time, so don't wait long for it. */
+    @Volatile private var launchBlocked = false
+
     private fun foregroundPackage(): String? = rootInActiveWindow?.packageName?.toString()
 
     /**
@@ -118,7 +124,8 @@ class VwAccessibilityService : AccessibilityService() {
         val intent = android.content.Intent(this, cls).addFlags(
             android.content.Intent.FLAG_ACTIVITY_NEW_TASK or
                 android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or
-                android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP
+                android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                android.content.Intent.FLAG_ACTIVITY_NO_ANIMATION
         )
         fun launch() {
             try {
@@ -126,7 +133,7 @@ class VwAccessibilityService : AccessibilityService() {
                     this, 40, intent,
                     android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
                 )
-                val opts = android.app.ActivityOptions.makeBasic()
+                val opts = android.app.ActivityOptions.makeCustomAnimation(this, 0, 0)
                 if (android.os.Build.VERSION.SDK_INT >= 34) {
                     @Suppress("DEPRECATION")
                     opts.setPendingIntentBackgroundActivityStartMode(
@@ -142,13 +149,14 @@ class VwAccessibilityService : AccessibilityService() {
             val end = SystemClock.elapsedRealtime() + ms
             while (SystemClock.elapsedRealtime() < end) {
                 if (foregroundPackage() == me) return true
-                kotlinx.coroutines.delay(250)
+                kotlinx.coroutines.delay(60)
             }
             return false
         }
 
         launch()
-        if (waitOurs(2_500)) return true
+        if (waitOurs(if (launchBlocked) 900 else 2_500)) { launchBlocked = false; return true }
+        launchBlocked = true
 
         RunLog.add("Return to app blocked by Android, using Back")
         repeat(3) {

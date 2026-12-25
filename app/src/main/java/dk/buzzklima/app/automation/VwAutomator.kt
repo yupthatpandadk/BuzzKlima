@@ -6,6 +6,7 @@ import android.graphics.Rect
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
 import dk.buzzklima.app.R
+import dk.buzzklima.app.data.CarStore
 import dk.buzzklima.app.data.RunLog
 import dk.buzzklima.app.data.Settings
 import dk.buzzklima.app.data.SettingsStore
@@ -35,6 +36,22 @@ private class Info(var battery: Int = -1, var range: Int = -1, var outside: Doub
         if (o.outside != null) outside = o.outside
         if (!o.place.isNullOrBlank()) place = o.place
     }
+}
+
+/**
+ * Decides when the battery level on the VW app's front page can be trusted. The app first shows the level it remembers
+ * and swaps it for a fresh one a moment later, so a level must stand still before it is used. One that is the same as
+ * last time ([before], -1 if unknown) may be the remembered one and gets longer.
+ */
+internal class Settled(private val before: Int) {
+    private var seen = -1 to -1
+    private var since = 0L
+    fun add(battery: Int, range: Int, now: Long): Boolean {
+        if (battery < 0) return false
+        if (battery to range != seen) { seen = battery to range; since = now }
+        return now - since >= if (battery == before) SAME_MS else if (range < 0) NO_RANGE_MS else NEW_MS
+    }
+    companion object { const val NEW_MS = 700L; const val NO_RANGE_MS = 1_500L; const val SAME_MS = 2_500L }
 }
 
 /**
@@ -75,12 +92,10 @@ object VwAutomator {
         svc.arm(MAX_RUN_MS)
         try {
             RunLog.add("Opening Volkswagen app")
-            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            svc.startActivity(launch)
-
-            waitFor(25_000) { svc.vwRoot() }
+            open(svc, launch)
+            waitFor(25_000, FAST) { svc.vwRoot() }
                 ?: return fail(R.string.err_vw_not_open)
-            delay(1_500)   // let the home screen fill in
+            delay(1_500)   // no hurry at night: the battery guard needs the fresh level, not the remembered one
 
             var state = findClimateScreen(svc, s, info)
             info.merge(readInfo(svc))
@@ -120,6 +135,43 @@ object VwAutomator {
         }
     }
 
+    /**
+     * Only the battery and range, from the VW app's front page: no climate sheet, so it takes a few seconds.
+     * With [town] the sheet is opened afterwards for the outside temperature and the town the car is in.
+     */
+    suspend fun glance(ctx: Context, town: Boolean): AutomationResult = mutex.withLock {
+        app = ctx.applicationContext
+        val svc = VwAccessibilityService.instance ?: return fail(R.string.err_a11y_off)
+        val s = SettingsStore.value
+        val launch = ctx.packageManager.getLaunchIntentForPackage(s.vwPackage) ?: return fail(R.string.err_vw_missing)
+        val info = Info()
+        val began = SystemClock.elapsedRealtime()
+        svc.arm(60_000)
+        try {
+            open(svc, launch)
+            waitFor(25_000, FAST) { svc.vwRoot() } ?: return fail(R.string.err_vw_not_open)
+            val car = CarStore.value
+            // Checked just now: the same level again is no surprise.
+            val settled = Settled(if (System.currentTimeMillis() - car.at < 5 * 60_000L) -1 else car.battery)
+            val shown = SystemClock.elapsedRealtime()
+            var back = false
+            waitFor(20_000, FAST) {
+                val now = SystemClock.elapsedRealtime()
+                val r = readInfo(svc)
+                info.merge(r)
+                // The climate sheet from last time can still be open and hide the battery.
+                if (r.battery < 0 && !back && now - shown > 1_500 && detect(svc.vwRoot(), s) != ClimateState.UNKNOWN) back = svc.back()
+                true.takeIf { settled.add(r.battery, r.range, now) }
+            }
+            if (info.battery < 0) return fail(R.string.err_no_battery, info)
+            RunLog.add("Battery ${info.battery}% · ${info.range} km, read in ${(SystemClock.elapsedRealtime() - began) / 100 / 10.0} s")
+            if (town && findClimateScreen(svc, s, info, 10_000) != ClimateState.UNKNOWN) {
+                waitFor(1_500, FAST) { info.merge(readInfo(svc)); info.outside }
+            }
+            AutomationResult(true, battery = info.battery, range = info.range, outside = info.outside, place = info.place)
+        } finally { svc.disarm() }
+    }
+
     /** Read-only status check (used by "Test" in setup). Opens the climate sheet but presses no Start/Stop. */
     suspend fun peek(ctx: Context): AutomationResult = mutex.withLock {
         app = ctx.applicationContext
@@ -129,11 +181,10 @@ object VwAutomator {
         val info = Info()
         svc.arm(60_000)
         try {
-            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            svc.startActivity(launch)
-            waitFor(25_000) { svc.vwRoot() } ?: return fail(R.string.err_vw_not_open)
-            delay(1_500)
+            open(svc, launch)
+            waitFor(25_000, FAST) { svc.vwRoot() } ?: return fail(R.string.err_vw_not_open)
             val state = findClimateScreen(svc, s, info)
+            if (state != ClimateState.UNKNOWN) waitFor(1_500, FAST) { info.merge(readInfo(svc)); info.outside }
             info.merge(readInfo(svc))
             if (state == ClimateState.UNKNOWN) return fail(R.string.err_no_buttons, info)
             val t = currentTemp(svc)?.value
@@ -144,6 +195,14 @@ object VwAutomator {
     }
 
     // ---------- helpers ----------
+
+    /** How often to look at the VW app's screen while waiting for something to appear. */
+    private const val FAST = 150L
+
+    private fun open(svc: VwAccessibilityService, launch: Intent) {
+        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+        svc.startActivity(launch, android.app.ActivityOptions.makeCustomAnimation(svc, 0, 0).toBundle())
+    }
 
     /** Application context, for translated error messages. */
     private lateinit var app: Context
@@ -183,8 +242,8 @@ object VwAutomator {
      * Wait for the Start/Stop button; if not visible, tap the climate tile to open the sheet.
      * Battery and range are read from the home screen on the way (the sheet hides them).
      */
-    private suspend fun findClimateScreen(svc: VwAccessibilityService, s: Settings, info: Info): ClimateState {
-        val end = SystemClock.elapsedRealtime() + 35_000
+    private suspend fun findClimateScreen(svc: VwAccessibilityService, s: Settings, info: Info, ms: Long = 35_000): ClimateState {
+        val begin = SystemClock.elapsedRealtime(); val end = begin + ms
         var lastEntryTap = 0L
         while (SystemClock.elapsedRealtime() < end) {
             val root = svc.vwRoot()
@@ -192,13 +251,14 @@ object VwAutomator {
             if (st != ClimateState.UNKNOWN) return st
             info.merge(readInfo(svc))
             val now = SystemClock.elapsedRealtime()
-            if (root != null && now - lastEntryTap > 5_000) {
+            // The sheet hides the battery, so give the front page up to 2.5 seconds to show it first.
+            if (root != null && now - lastEntryTap > 5_000 && (info.battery >= 0 || now - begin > 2_500)) {
                 find(root, s.labelsEntry.labels(), s.labelsNever.labels())?.let {
                     if (svc.click(it)) RunLog.add("Opened climate screen")
+                    lastEntryTap = now
                 }
-                lastEntryTap = now
             }
-            delay(700)
+            delay(FAST)
         }
         return ClimateState.UNKNOWN
     }
